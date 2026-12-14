@@ -3,6 +3,7 @@ module github.com/goactivate/activate
 go 1.27.5
 
 require (
+	github.com/go-gormigrate/gormigrate/v2 v2.1.7
 	gorm.io/driver/sqlite v1.6.0
 	gorm.io/gorm v1.31.2
 	modernc.org/sqlite v1.64.0
