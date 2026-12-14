@@ -1,0 +1,24 @@
+# The image builds the binary from source in its own stage, so nothing built
+# locally should enter the context.
+.git
+.github
+.idea
+.vscode
+build/bin
+dist
+stage
+node_modules
+vendor
+*.db
+*.db-shm
+*.db-wal
+# A database set aside before it was made again is a database too, with real
+# data in it, and so is the development server's data directory.
+*.db.*
+*.db-shm.*
+*.db-wal.*
+data/
+.env
+coverage.out
+cover*.out
+.env.*
