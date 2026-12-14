@@ -18,6 +18,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/initializers"
 )
 
@@ -95,4 +96,25 @@ func TestLoadEnv(t *testing.T) {
 			t.Fatalf("value = %q, want the file's value", got)
 		}
 	})
+}
+
+func TestBootstrapLogging(t *testing.T) {
+	tests := []struct {
+		format string
+		env    string
+	}{
+		{format: "text", env: config.EnvDevelopment},
+		{format: "json", env: config.EnvProduction},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.format, func(t *testing.T) {
+			cfg := config.Config{App: config.AppConfig{
+				Env: tc.env, Version: "test", LogFormat: tc.format,
+			}}
+			if log := initializers.BootstrapLogging(cfg); log == nil {
+				t.Fatal("BootstrapLogging returned nil")
+			}
+		})
+	}
 }
