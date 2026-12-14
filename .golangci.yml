@@ -1,0 +1,107 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - staticcheck
+    - unused
+    - bodyclose      # an unclosed response body leaks a connection per call
+    - depguard
+    - errorlint      # catches err == target and %v on errors, which break errors.Is/As
+    - gosec
+    - misspell
+    - nilerr         # returning nil after checking err != nil
+    - noctx          # HTTP requests without a context cannot be cancelled or time out
+    - rowserrcheck
+    - sqlclosecheck
+    - unconvert
+    - unparam
+    - revive
+
+  settings:
+    depguard:
+      rules:
+        # A service takes names, paths and options from its own database and
+        # from requests, so an os/exec call reachable from a handler is a
+        # command-injection bug waiting to be written. The rule is not "no
+        # subprocesses" but "subprocesses in one place": if a project genuinely
+        # needs one, it adds utils/exec.go, which allowlists the binary, never
+        # uses a shell, and requires a context. Everything else is denied, so a
+        # new call site is a deliberate change to that file rather than an
+        # import nobody noticed in review.
+        no_exec_outside_wrapper:
+          files:
+            - "!$test"
+            - "!**/utils/exec.go"
+          deny:
+            - pkg: os/exec
+              desc: use utils/exec, which allowlists the binary and requires a context
+
+        # math/rand is predictable by design. Every random value this kind of
+        # service needs — tokens, request IDs, secrets — must come from
+        # crypto/rand, and a math/rand import is almost always that mistake.
+        # db/tx.go is exempt for retry jitter, which is the one legitimate use.
+        no_weak_rand:
+          files:
+            - "!$test"
+            - "!**/db/tx.go"
+          deny:
+            - pkg: math/rand
+              desc: use crypto/rand; math/rand is predictable
+            - pkg: math/rand/v2
+              desc: use crypto/rand; math/rand is predictable
+
+    errcheck:
+      # check-blank stays false. `_ = f()` is already the explicit, greppable
+      # way to say "this error is deliberately ignored"; banning it too would
+      # leave no way to express the decision at all, in cleanup defers where
+      # there is genuinely nothing to do with the error.
+      check-blank: false
+      exclude-functions:
+        - (*github.com/gin-gonic/gin.Context).Error
+
+    gosec:
+      excludes:
+        # G104 duplicates errcheck.
+        - G104
+
+    staticcheck:
+      checks:
+        - all
+
+    revive:
+      rules:
+        - name: exported
+          disabled: true   # doc comments are enforced by review, not by lint
+        - name: unused-parameter
+          disabled: true   # gin handlers routinely ignore parameters
+
+  exclusions:
+    rules:
+      # Tests legitimately ignore errors on setup helpers and use weak
+      # randomness; neither is worth the noise.
+      - path: _test\.go
+        linters:
+          - errcheck
+          - gosec
+          - unparam
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/goactivate/activate
+
+issues:
+  # Report everything, not just the first few per linter. A capped report hides
+  # the scale of a problem.
+  max-issues-per-linter: 0
+  max-same-issues: 0

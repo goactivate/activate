@@ -1,0 +1,66 @@
+# Pinning by digest and commit SHA makes builds reproducible and auditable, but
+# it also freezes them. Dependabot is the other half of that trade: it raises a
+# pull request when any pinned reference moves, so the pins stay current.
+#
+# Everything targets develop explicitly, so a dependency PR can never land
+# straight on master, which only ever receives merges from develop.
+#
+# One moment each week rather than a trickle: all ecosystems open together on a
+# Monday morning, so reviewing dependencies is one task on one day.
+version: 2
+
+updates:
+  # Minor and patch bumps batched into one PR; majors get their own, because a
+  # major can change an interface and deserves to be read rather than skimmed.
+  - package-ecosystem: gomod
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    open-pull-requests-limit: 10
+    groups:
+      go-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    # Supply-chain buffer: don't adopt a release in its first week, so yanked or
+    # compromised releases have time to surface. Security updates are exempt.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: deps
+
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    open-pull-requests-limit: 10
+    groups:
+      actions-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+
+  # Base images: no cooldown, on purpose. A re-pushed alpine or node tag is
+  # usually a security rebuild, and a cooldown would delay exactly the updates
+  # most worth having quickly.
+  - package-ecosystem: docker
+    directory: /
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: build

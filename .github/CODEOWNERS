@@ -1,0 +1,7 @@
+# Code owners for this repository.
+#
+# No ruleset requires a code owner's review: GitHub never lets the author of a
+# pull request approve it. What this file does is ask the owner to review every
+# pull request someone else opens, such as Dependabot's.
+
+* @DylanUnderwood
