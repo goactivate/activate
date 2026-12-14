@@ -1,0 +1,75 @@
+# systemd unit for Activate.
+#
+#   install:  cp activate /usr/local/bin/
+#             cp activate.service /etc/systemd/system/
+#             useradd --system --no-create-home --shell /usr/sbin/nologin activate
+#             install -d -o activate -g activate /etc/activate
+#             cp .env.example /etc/activate/activate.env   # then edit it
+#             systemctl daemon-reload && systemctl enable --now activate
+#
+# The hardening below is the baseline every service ships with: a data
+# directory, a network socket, and nothing else. Loosen a line only with a
+# comment saying why.
+
+[Unit]
+Description=Activate
+Documentation=https://github.com/goactivate/activate
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=activate
+Group=activate
+
+ExecStart=/usr/local/bin/activate
+EnvironmentFile=/etc/activate/activate.env
+WorkingDirectory=/var/lib/activate
+
+Restart=on-failure
+RestartSec=5s
+
+# Long enough for first-run migrations against an empty database, which is the
+# slowest a legitimate start ever is.
+TimeoutStartSec=120
+
+# Matches SERVER_SHUTDOWN_TIMEOUT with room to spare, so systemd does not kill
+# the process part-way through draining in-flight requests.
+TimeoutStopSec=30
+
+# ---- hardening -------------------------------------------------------------
+
+# StateDirectory creates and chowns /var/lib/activate, which is what makes it
+# writable under ProtectSystem=strict.
+StateDirectory=activate
+StateDirectoryMode=0750
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+ProtectClock=true
+ProtectHostname=true
+ProtectProc=invisible
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RemoveIPC=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @obsolete
+
+# No capabilities. The server binds an unprivileged port.
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target
