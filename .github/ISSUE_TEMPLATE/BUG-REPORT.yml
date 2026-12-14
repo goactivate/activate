@@ -1,0 +1,100 @@
+---
+name: Bug Report
+description: Create a report to help us improve.
+title: "[BUG]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please fill out the following carefully in order to better fix the problem.
+
+        If you have found a security vulnerability, do **not** file it here.
+        See [SECURITY.md](https://github.com/goactivate/activate/blob/develop/SECURITY.md).
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: |
+        Check the issue is reproducible with the latest release.
+        `activate --version` prints it, and `/health` reports it.
+      placeholder: v1.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Installation Method
+      options:
+        - Docker
+        - Docker Compose
+        - Binary release
+        - Built from source
+    validations:
+      required: true
+  - type: dropdown
+    id: operating-system
+    attributes:
+      label: Operating System
+      options:
+        - Linux
+        - MacOS
+        - FreeBSD
+        - Windows
+    validations:
+      required: true
+  - type: dropdown
+    id: os-architecture
+    attributes:
+      label: Operating System Architecture
+      options:
+        - amd64
+        - arm64
+        - armv7
+    validations:
+      required: true
+  - type: textarea
+    id: configuration
+    attributes:
+      label: Configuration
+      description: The environment variables you set, with secrets removed. Never include passwords or tokens.
+      render: dotenv
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant log output. `LOG_LEVEL=debug` usually produces something more useful.
+      render: json
+    validations:
+      required: true
+  - type: input
+    id: request-id
+    attributes:
+      label: Request ID
+      description: Every error response carries a `request_id`, which appears in the log line for that request.
+    validations:
+      required: false
+  - type: textarea
+    id: reproduction-steps
+    attributes:
+      label: Reproduction Steps
+      value: |
+        1. Go to '...'
+        2. Click on '....'
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expectation
+    attributes:
+      label: What did you expect to see?
+    validations:
+      required: true
+  - type: textarea
+    id: reality
+    attributes:
+      label: What did you see instead?
+    validations:
+      required: true
