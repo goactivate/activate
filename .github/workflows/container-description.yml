@@ -1,0 +1,41 @@
+---
+# Pushes the README to the Docker Hub repository page on every release, so the
+# image's description matches the released code rather than develop. It runs on
+# the tag because the Docker Hub credentials live in the `release` environment,
+# which only a v* tag can reach. tag.yml starts it on the tag it pushes, since a
+# tag pushed with the default token starts no workflow.
+name: Container Description
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  push:
+    name: Push README to Docker Hub
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: christian-korneck/update-container-description-action@d36005551adeaba9698d8d67a296bd16fa91f8e8 # v1
+        env:
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKER_PASS: ${{ secrets.DOCKERHUB_TOKEN }}
+        with:
+          destination_container_repo: goactivate/activate
+          provider: dockerhub
+          short_description: "a KMS activation server for Windows and Office volume licences, with its web interface built in"
+          readme_file: README.md
