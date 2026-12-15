@@ -17,6 +17,8 @@ import (
 
 	"github.com/go-gormigrate/gormigrate/v2"
 	"gorm.io/gorm"
+
+	"github.com/goactivate/activate/models"
 )
 
 // baselineTables is every table in the initial schema, in dependency order.
@@ -24,7 +26,12 @@ import (
 // Order matters because foreign keys are created with the table that holds
 // them: a table cannot reference one that does not exist yet.
 func baselineTables() []any {
-	return []any{}
+	return []any{
+		&models.Settings{},
+		&models.Machine{},
+		&models.MachineProduct{},
+		&models.Request{},
+	}
 }
 
 // m0001Baseline creates the initial schema.

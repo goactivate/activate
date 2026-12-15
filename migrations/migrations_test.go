@@ -13,6 +13,7 @@
 package migrations_test
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/goactivate/activate/migrations"
@@ -59,5 +60,25 @@ func TestUpDownUp(t *testing.T) {
 	}
 	if err := migrations.Verify(gdb); err != nil {
 		t.Fatalf("verify after re-migrate: %v", err)
+	}
+}
+
+// SQLite reads a double-quoted word as a column name, and only when no column
+// has that name does it fall back to reading it as text. GORM writes a string
+// default from a model tag that way, so a schema with one in it depends on
+// that fallback, which a stricter SQLite turns off.
+func TestSchemaHasNoDoubleQuotedText(t *testing.T) {
+	gdb := testsupport.OpenDB(t)
+	if err := migrations.Run(gdb); err != nil {
+		t.Fatalf("migrate: %v", err)
+	}
+	var ddl []string
+	if err := gdb.Raw("SELECT sql FROM sqlite_master WHERE sql IS NOT NULL").Scan(&ddl).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, sql := range ddl {
+		if strings.Contains(sql, `"`) {
+			t.Errorf("double-quoted text in the schema: %s", sql)
+		}
 	}
 }
