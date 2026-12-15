@@ -23,22 +23,31 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/goactivate/activate/api/v1/machines"
+	"github.com/goactivate/activate/api/v1/server"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/middlewares"
+	"github.com/goactivate/activate/services/kms"
 	machinesservice "github.com/goactivate/activate/services/machines"
 	productsservice "github.com/goactivate/activate/services/products"
+	"github.com/goactivate/activate/services/selftest"
+	settingsservice "github.com/goactivate/activate/services/settings"
 )
 
 // Deps is everything the version needs, constructed in main and passed down.
 type Deps struct {
 	Config config.Config
 	Log    *slog.Logger
+	// Started is when the program started, for the overview's "Up 12 days".
+	Started time.Time
 	// Location is the zone the server keeps its calendar in: what today is.
 	// It is time.Local, which TZ sets.
 	Location *time.Location
 
+	KMS      *kms.Server
+	Settings *settingsservice.Service
 	Machines *machinesservice.Service
 	Catalog  *productsservice.Catalog
+	SelfTest *selftest.Tester
 }
 
 // RegisterRoutes mounts the version on g.
@@ -51,5 +60,20 @@ type Deps struct {
 func RegisterRoutes(g *gin.RouterGroup, d Deps) {
 	open := g.Group("", middlewares.NoStore(), middlewares.CrossOrigin())
 
+	zone := zoneName(d.Location)
+	server.RegisterRoutes(open, server.NewHandler(d.KMS, d.Settings, d.Machines, d.SelfTest, d.Config.App.Version, d.Started, zone))
 	machines.RegisterRoutes(open, machines.NewHandler(d.Machines, d.Catalog, d.Location))
+}
+
+// zoneName is the IANA name of loc, for the pages to show times in the zone
+// the server counts days in. Go calls the zone of a machine whose TZ is not
+// set "Local", which names nothing a browser knows, so that one has no name:
+// a page then shows times in the browser's own zone, which for Activate run
+// on a desktop is the same one. In the container image, TZ names the zone,
+// or it is UTC.
+func zoneName(loc *time.Location) string {
+	if loc == nil || loc.String() == "Local" {
+		return ""
+	}
+	return loc.String()
 }

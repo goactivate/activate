@@ -34,6 +34,7 @@ import (
 	"github.com/goactivate/activate/services/machines"
 	"github.com/goactivate/activate/services/productdb"
 	"github.com/goactivate/activate/services/products"
+	"github.com/goactivate/activate/services/selftest"
 	"github.com/goactivate/activate/services/settings"
 	"github.com/goactivate/activate/testsupport"
 )
@@ -52,6 +53,7 @@ type stack struct {
 	t        *testing.T
 	engine   *gin.Engine
 	machines *machines.Service
+	kms      *kms.Server
 }
 
 // newStack builds the API with its KMS port on a free port of loopback.
@@ -100,6 +102,7 @@ func newStackOn(t *testing.T, kmsAddr string) *stack {
 	s := &stack{
 		t:        t,
 		machines: ms,
+		kms:      kmsServer,
 	}
 	deps := api.Deps{
 		Config: cfg,
@@ -108,9 +111,13 @@ func newStackOn(t *testing.T, kmsAddr string) *stack {
 		V1: v1.Deps{
 			Config:   cfg,
 			Log:      log,
+			Started:  time.Now().Add(-time.Hour),
 			Location: time.UTC,
+			KMS:      kmsServer,
+			Settings: set,
 			Machines: ms,
 			Catalog:  catalog,
+			SelfTest: selftest.New(productDB, kmsServer.Status),
 		},
 	}
 	s.engine = gin.New()

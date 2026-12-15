@@ -47,6 +47,7 @@ import (
 	"github.com/goactivate/activate/services/machines"
 	"github.com/goactivate/activate/services/productdb"
 	"github.com/goactivate/activate/services/products"
+	"github.com/goactivate/activate/services/selftest"
 	"github.com/goactivate/activate/services/settings"
 
 	// The container image has no time zone database, and TZ names the zone
@@ -181,6 +182,7 @@ func run() error {
 // listener — and stop it by cancelling a context, rather than by sending itself
 // a signal.
 func runContext(ctx context.Context) error {
+	started := time.Now()
 	if err := initializers.LoadEnv(""); err != nil {
 		return err
 	}
@@ -280,9 +282,13 @@ func runContext(ctx context.Context) error {
 		V1: v1.Deps{
 			Config:   cfg,
 			Log:      log,
+			Started:  started,
 			Location: time.Local,
+			KMS:      kmsServer,
+			Settings: settingsService,
 			Machines: machinesService,
 			Catalog:  catalog,
+			SelfTest: selftest.New(productDB, kmsServer.Status),
 		},
 	}
 

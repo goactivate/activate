@@ -27,6 +27,7 @@ import (
 
 	"github.com/goactivate/activate/models"
 	"github.com/goactivate/activate/services/kms"
+	"github.com/goactivate/activate/services/machines"
 	"github.com/goactivate/activate/services/products"
 )
 
@@ -207,4 +208,36 @@ func Requests(catalog *products.Catalog, rs []models.Request) []Request {
 		out = append(out, RequestOf(catalog, r))
 	}
 	return out
+}
+
+// Counts are how many machines there are, by state, as the bar, the overview
+// and the list of machines count them.
+type Counts struct {
+	Machines int64 `json:"machines"`
+	Active   int64 `json:"active"`
+	Quiet    int64 `json:"quiet"`
+	Lapsed   int64 `json:"lapsed"`
+	ClockOff int64 `json:"clock_off"`
+	// Look is the machines that need a look: quiet, lapsed, or with a clock
+	// off. It is the number beside Machines in the bar.
+	Look   int64 `json:"look"`
+	Office int64 `json:"office"`
+	// Products is the products activated, over every machine.
+	Products int64 `json:"products"`
+	NewWeek  int64 `json:"new_week"`
+}
+
+// CountsOf shows c.
+func CountsOf(c machines.Counts) Counts {
+	return Counts{
+		Machines: c.Machines,
+		Active:   c.Active,
+		Quiet:    c.Quiet,
+		Lapsed:   c.Lapsed,
+		ClockOff: c.ClockOff,
+		Look:     c.Look,
+		Office:   c.Office,
+		Products: c.Products,
+		NewWeek:  c.NewWeek,
+	}
 }
