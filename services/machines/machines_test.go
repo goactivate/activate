@@ -13,6 +13,7 @@
 package machines_test
 
 import (
+	"bytes"
 	"context"
 	"strings"
 	"testing"
@@ -222,6 +223,33 @@ func TestForgetTakesEverythingOfTheMachine(t *testing.T) {
 	}
 }
 
+func TestPrune(t *testing.T) {
+	tests := []struct {
+		forget       string
+		wantMachines int64
+	}{
+		{models.ForgetNever, 0},
+		{models.ForgetLapsed, 1},
+		{models.ForgetYear, 0},
+	}
+	for _, tc := range tests {
+		t.Run(tc.forget, func(t *testing.T) {
+			s, _ := newService(t)
+			write(t, s,
+				windows("OLD-PC", windowsPro, noon.AddDate(0, 0, -200)),
+				windows("NEW-PC", windowsPro, noon.AddDate(0, 0, -1)),
+			)
+			reqs, gone, err := s.Prune(context.Background(), 90, tc.forget, noon)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if reqs != 1 || gone != tc.wantMachines {
+				t.Errorf("Prune deleted %d requests and %d machines, want 1 and %d", reqs, gone, tc.wantMachines)
+			}
+		})
+	}
+}
+
 func TestCountsByState(t *testing.T) {
 	s, _ := newService(t)
 	write(t, s,
@@ -291,6 +319,21 @@ func TestListSearchesAndFilters(t *testing.T) {
 				t.Errorf("got %v, want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// A spreadsheet runs a cell that starts with =, +, - or @ as a formula, so a
+// machine that names itself like one must not reach it as one.
+func TestCSVCellsCannotBeFormulas(t *testing.T) {
+	s, _ := newService(t)
+	write(t, s, windows("=HYPERLINK(\"x\")", windowsPro, noon))
+
+	var out bytes.Buffer
+	if err := s.WriteMachinesCSV(context.Background(), &out, machines.ListOptions{Now: noon}); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(out.String(), `"'=HYPERLINK(""x"")"`) {
+		t.Errorf("CSV = %q, want the name defused with a leading quote", out.String())
 	}
 }
 
@@ -398,6 +441,23 @@ func TestGetAndNote(t *testing.T) {
 	}
 	if m, _ = s.Get(ctx, "DESKTOP-01"); m.Note != "Reception, by the door" {
 		t.Errorf("note = %q", m.Note)
+	}
+}
+
+func TestMeasureAndStartOver(t *testing.T) {
+	s, _ := newService(t)
+	write(t, s, windows("DESKTOP-01", windowsPro, noon), office("DESKTOP-01", noon))
+	ctx := context.Background()
+
+	size, err := s.Measure(ctx)
+	if err != nil || size.Machines != 1 || size.Requests != 2 || size.Bytes <= 0 {
+		t.Fatalf("Measure = %+v, %v", size, err)
+	}
+	if err := s.DeleteAll(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if size, _ = s.Measure(ctx); size.Machines != 0 || size.Requests != 0 {
+		t.Errorf("after starting over: %+v", size)
 	}
 }
 
