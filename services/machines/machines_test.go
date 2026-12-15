@@ -302,6 +302,7 @@ func TestListSearchesAndFilters(t *testing.T) {
 		{"by name, any case", machines.ListOptions{Search: "accounts"}, []string{"ACCOUNTS-01", "ACCOUNTS-02"}},
 		{"a LIKE wildcard is text", machines.ListOptions{Search: "ACC%02"}, nil},
 		{"with Office", machines.ListOptions{Show: machines.ShowOffice}, []string{"RECEPTION"}},
+		{"with a product, its SKU ID in any case", machines.ListOptions{Product: strings.ToUpper(windowsPro.String())}, []string{"ACCOUNTS-01", "ACCOUNTS-02"}},
 		{"a page", machines.ListOptions{Limit: 1, Offset: 1}, []string{"ACCOUNTS-02"}},
 	}
 	for _, tc := range tests {

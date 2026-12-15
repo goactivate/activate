@@ -1,0 +1,55 @@
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+// Package v1 is version 1 of the API, the one the web interface is built on.
+//
+// This file is the map of the version: which resources make it up, and the
+// one tier they are all on. Each resource registers its own paths.
+package v1
+
+import (
+	"log/slog"
+	"time"
+
+	"github.com/gin-gonic/gin"
+
+	"github.com/goactivate/activate/api/v1/machines"
+	"github.com/goactivate/activate/config"
+	"github.com/goactivate/activate/middlewares"
+	machinesservice "github.com/goactivate/activate/services/machines"
+	productsservice "github.com/goactivate/activate/services/products"
+)
+
+// Deps is everything the version needs, constructed in main and passed down.
+type Deps struct {
+	Config config.Config
+	Log    *slog.Logger
+	// Location is the zone the server keeps its calendar in: what today is.
+	// It is time.Local, which TZ sets.
+	Location *time.Location
+
+	Machines *machinesservice.Service
+	Catalog  *productsservice.Catalog
+}
+
+// RegisterRoutes mounts the version on g.
+//
+// There is one tier, and every resource is on it. Activate has no sign-in: it
+// runs inside a network, and anyone who can open its pages can reach its KMS
+// port anyway. What the tier guards against is another website making a
+// visitor's browser change something here (middlewares.CrossOrigin), and
+// answers being kept where they go stale (middlewares.NoStore).
+func RegisterRoutes(g *gin.RouterGroup, d Deps) {
+	open := g.Group("", middlewares.NoStore(), middlewares.CrossOrigin())
+
+	machines.RegisterRoutes(open, machines.NewHandler(d.Machines, d.Catalog, d.Location))
+}

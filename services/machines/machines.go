@@ -50,9 +50,12 @@ type ListOptions struct {
 	Show string
 	// Search matches the name, the address and the machine id.
 	Search string
-	Sort   string
-	Limit  int
-	Offset int
+	// Product keeps the machines that have activated the product with this
+	// SKU ID, which is how a product's page lists the machines that have it.
+	Product string
+	Sort    string
+	Limit   int
+	Offset  int
 	// Now is the time the states are worked out at.
 	Now time.Time
 }
@@ -96,6 +99,10 @@ func (s *Service) filtered(ctx context.Context, o ListOptions) *gorm.DB {
 		q = q.Where("id IN (?)", s.db.Model(&models.MachineProduct{}).Select("machine_id").Where("app_id IN ?", officeApps))
 	case ShowLook:
 		q = q.Where("last_seen < ? OR clock_off", now.UTC().Add(-models.QuietAfter))
+	}
+
+	if o.Product != "" {
+		q = q.Where("id IN (?)", s.db.Model(&models.MachineProduct{}).Select("machine_id").Where("sku_id = ?", strings.ToLower(o.Product)))
 	}
 
 	if term := strings.TrimSpace(o.Search); term != "" {

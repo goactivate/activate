@@ -25,6 +25,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/goactivate/activate/api/metrics"
+	v1 "github.com/goactivate/activate/api/v1"
 	"github.com/goactivate/activate/apierr"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/middlewares/response"
@@ -36,15 +37,20 @@ type Deps struct {
 	Log     *slog.Logger
 	Metrics *metrics.Registry
 	DB      *gorm.DB
+	// V1 is what version 1 of the API needs.
+	V1 v1.Deps
 }
 
-// RegisterAPI mounts everything that is not the fallback.
+// RegisterAPI mounts everything that is not the fallback: what exists outside
+// a version, then the version.
 func RegisterAPI(r *gin.Engine, d Deps) {
 	r.GET("/health", healthHandler(d))
 
 	if d.Metrics != nil {
 		r.GET("/metrics", metrics.RequireToken(d.Config.Server.MetricsToken), d.Metrics.Handler())
 	}
+
+	v1.RegisterRoutes(r.Group("/api/v1"), d.V1)
 }
 
 // RegisterFallback answers every path the router did not match with the

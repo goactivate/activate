@@ -37,6 +37,7 @@ import (
 
 	"github.com/goactivate/activate/api"
 	"github.com/goactivate/activate/api/metrics"
+	v1 "github.com/goactivate/activate/api/v1"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/initializers"
 	"github.com/goactivate/activate/middlewares"
@@ -253,7 +254,8 @@ func runContext(ctx context.Context) error {
 		return err
 	}
 
-	machinesService := machines.New(gdb, products.New(productDB), broker, log)
+	catalog := products.New(productDB)
+	machinesService := machines.New(gdb, catalog, broker, log)
 	machinesService.Start()
 
 	// Start does not fail: a port that is taken is retried until it is free,
@@ -275,6 +277,13 @@ func runContext(ctx context.Context) error {
 		Log:     log,
 		Metrics: reg,
 		DB:      gdb,
+		V1: v1.Deps{
+			Config:   cfg,
+			Log:      log,
+			Location: time.Local,
+			Machines: machinesService,
+			Catalog:  catalog,
+		},
 	}
 
 	r := newEngine(cfg, log, reg)

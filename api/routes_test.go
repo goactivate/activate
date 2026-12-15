@@ -14,8 +14,6 @@ package api_test
 
 import (
 	"context"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -23,40 +21,26 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
-
-	"github.com/goactivate/activate/api"
-	"github.com/goactivate/activate/config"
-	"github.com/goactivate/activate/migrations"
-	"github.com/goactivate/activate/testsupport"
 )
 
 func newRouter(t *testing.T) *gin.Engine {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	d := api.Deps{
-		Config: config.Load(),
-		Log:    log,
-	}
-	gdb := testsupport.OpenDB(t)
-	if err := migrations.Run(gdb); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	d.DB = gdb
-
-	r := gin.New()
-	api.RegisterAPI(r, d)
-	api.RegisterFallback(r, d)
-	return r
+	return newStack(t).engine
 }
 
 // TestRouteTable asserts the complete set of routes. A new endpoint needs a
 // line here, which is the point: adding a route is a decision someone should
-// see in review, including which tier it was registered on.
+// see in review, including which tier it was registered on. Every route under
+// /api/v1 is on the version's one tier (api/v1/routes.go).
 func TestRouteTable(t *testing.T) {
 	want := []string{
+		"DELETE /api/v1/machines/:name",
+		"GET /api/v1/machines",
+		"GET /api/v1/machines.csv",
+		"GET /api/v1/machines/:name",
 		"GET /health",
+		"POST /api/v1/machines/forget",
+		"PUT /api/v1/machines/:name/note",
 	}
 
 	var got []string
