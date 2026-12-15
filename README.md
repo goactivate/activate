@@ -14,7 +14,7 @@ nothing else installed.
 ### Docker
 
 ```bash
-docker run -d --name activate -p 8080:8080 -v activate-data:/data goactivate/activate:latest
+docker run -d --name activate -p 1688:1688 -p 8080:8080 -v activate-data:/data goactivate/activate:latest
 ```
 
 ### Binary
@@ -33,7 +33,9 @@ directory. [`.env.example`](.env.example) lists every variable with its default.
 
 | Variable | Default | Purpose |
 |---|---|---|
+| `KMS_ADDR` | `:1688` | Where machines ask for activation: port 1688 on every interface |
 | `ADDR` | `:8080` | Listen address: port 8080 on every interface |
+| `TZ` | `UTC` | Time zone the server's times are given in |
 | `APP_ENV` | `development` | `development` or `production` |
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `LOG_FORMAT` | `text` | `text` or `json` |

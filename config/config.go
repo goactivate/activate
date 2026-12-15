@@ -64,9 +64,14 @@ type AppConfig struct {
 // IsProduction reports whether the server is running in its hardened mode.
 func (a AppConfig) IsProduction() bool { return a.Env == EnvProduction }
 
-// ServerConfig covers the HTTP listener.
+// ServerConfig covers the two listeners: the web interface's, and the KMS port
+// machines ask on.
 type ServerConfig struct {
 	Addr string
+
+	// KMSAddr is where machines ask for activation, from KMS_ADDR. Windows and
+	// Office look for a KMS host on port 1688 unless they are told otherwise.
+	KMSAddr string
 
 	ReadHeaderTimeout time.Duration
 	ReadTimeout       time.Duration
@@ -102,7 +107,8 @@ func Load() Config {
 			// Every interface by default. Activate is used from the other
 			// machines on the network it serves, and on loopback it would
 			// answer none of them.
-			Addr: utils.GetEnv("ADDR", ":8080"),
+			Addr:    utils.GetEnv("ADDR", ":8080"),
+			KMSAddr: utils.GetEnv("KMS_ADDR", ":1688"),
 
 			// ReadHeaderTimeout bounds a connection that has opened and sent
 			// nothing, which is what a slowloris is, and it is cheap to hold
@@ -140,8 +146,18 @@ func (c Config) Validate() (warnings []string, err error) {
 		return nil, fmt.Errorf("LOG_FORMAT must be \"text\" or \"json\", got %q", c.App.LogFormat)
 	}
 
-	if _, _, err := net.SplitHostPort(c.Server.Addr); err != nil {
+	webHost, webPort, err := net.SplitHostPort(c.Server.Addr)
+	if err != nil {
 		return nil, fmt.Errorf("ADDR %q is not host:port: %w", c.Server.Addr, err)
+	}
+	kmsHost, kmsPort, err := net.SplitHostPort(c.Server.KMSAddr)
+	if err != nil {
+		return nil, fmt.Errorf("KMS_ADDR %q is not host:port: %w", c.Server.KMSAddr, err)
+	}
+	// Both on one port, the second listener could never start. Port 0, a free
+	// port of the system's choosing, is the exception.
+	if kmsPort == webPort && kmsPort != "0" && sameHost(kmsHost, webHost) {
+		return nil, fmt.Errorf("KMS_ADDR and ADDR both use port %s: machines and the web interface need a port each", kmsPort)
 	}
 
 	if c.Server.ShutdownTimeout <= 0 {
@@ -161,6 +177,13 @@ func (c Config) Validate() (warnings []string, err error) {
 	}
 
 	return warnings, nil
+}
+
+// sameHost reports whether two listen hosts could be the same address: equal,
+// or either of them every address.
+func sameHost(a, b string) bool {
+	every := func(h string) bool { return h == "" || h == "0.0.0.0" || h == "::" }
+	return a == b || every(a) || every(b)
 }
 
 func parseLogLevel(v string) slog.Level {

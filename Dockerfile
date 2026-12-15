@@ -65,7 +65,9 @@ USER 65532:65532
 WORKDIR /data
 VOLUME ["/data"]
 
-EXPOSE 8080
+# Windows and Office ask for activation on 1688; people use the web interface
+# on 8080.
+EXPOSE 1688 8080
 
 # The binary checks itself, because there is nothing else in here to do it
 # with. Kubernetes should use an httpGet probe instead.

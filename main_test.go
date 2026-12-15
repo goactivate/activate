@@ -14,11 +14,20 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"net"
 	"net/http"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
+
+	"github.com/goactivate/activate/db"
+	"github.com/goactivate/activate/services/kms"
+	"github.com/goactivate/activate/services/productdb"
 )
 
 func TestDialableAddr(t *testing.T) {
@@ -49,6 +58,7 @@ func TestHandleArgs(t *testing.T) {
 func TestRunContextServesAndStops(t *testing.T) {
 	addr := freeAddr(t)
 	t.Setenv("ADDR", addr)
+	t.Setenv("KMS_ADDR", "127.0.0.1:0")
 	t.Setenv("DB_NAME", filepath.Join(t.TempDir(), "run.db"))
 	t.Chdir(t.TempDir()) // so a developer's .env is not loaded
 
@@ -87,4 +97,60 @@ func freeAddr(t *testing.T) string {
 	}
 	defer func() { _ = l.Close() }()
 	return l.Addr().String()
+}
+
+// TestMachinesAreAnsweredAndKept asks the running server for activation in
+// each version of the protocol, as Windows and Office do, and finds each
+// machine written down once the server has stopped: shutting down closes the
+// KMS port and then writes down whatever was still waiting.
+func TestMachinesAreAnsweredAndKept(t *testing.T) {
+	dbPath := filepath.Join(t.TempDir(), "run.db")
+	kmsAddr := freeAddr(t)
+	t.Setenv("ADDR", "127.0.0.1:0")
+	t.Setenv("KMS_ADDR", kmsAddr)
+	t.Setenv("DB_NAME", dbPath)
+	t.Chdir(t.TempDir())
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() { done <- runContext(ctx) }()
+
+	products := productdb.MustLoad()
+	for _, version := range []uint16{4, 5, 6} {
+		name := fmt.Sprintf("SMOKE-V%d", version)
+		var err error
+		for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); time.Sleep(50 * time.Millisecond) {
+			askCtx, stop := context.WithTimeout(context.Background(), 5*time.Second)
+			_, err = kms.Activate(askCtx, kmsAddr, products, kms.RequestOptions{Version: version, MachineName: name})
+			stop()
+			if err == nil {
+				break
+			}
+		}
+		if err != nil {
+			t.Fatalf("v%d: %v", version, err)
+		}
+	}
+
+	cancel()
+	if err := <-done; err != nil {
+		t.Fatalf("runContext returned %v after cancel", err)
+	}
+
+	gdb, err := gorm.Open(db.Dialector(db.DSN(dbPath)), db.Config(gormlogger.Discard))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if pool, err := gdb.DB(); err == nil {
+			_ = pool.Close()
+		}
+	})
+	var names []string
+	if err := gdb.Raw("SELECT name FROM machines ORDER BY name").Scan(&names).Error; err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(names, ",") != "SMOKE-V4,SMOKE-V5,SMOKE-V6" {
+		t.Errorf("machines kept = %v", names)
+	}
 }

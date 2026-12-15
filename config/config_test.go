@@ -27,6 +27,11 @@ func TestLoadDefaultsValidate(t *testing.T) {
 	if cfg.Database.Name != "activate.db" {
 		t.Fatalf("default DB_NAME = %q, want activate.db", cfg.Database.Name)
 	}
+	// Windows and Office look for port 1688; people use the web interface on
+	// 8080. Both on every interface, since both are used from other machines.
+	if cfg.Server.KMSAddr != ":1688" || cfg.Server.Addr != ":8080" {
+		t.Fatalf("default KMS_ADDR, ADDR = %q, %q; want :1688, :8080", cfg.Server.KMSAddr, cfg.Server.Addr)
+	}
 }
 
 func TestValidateRejects(t *testing.T) {
@@ -38,6 +43,8 @@ func TestValidateRejects(t *testing.T) {
 		{"bad env", map[string]string{"APP_ENV": "staging"}, "APP_ENV"},
 		{"bad log format", map[string]string{"LOG_FORMAT": "xml"}, "LOG_FORMAT"},
 		{"bad addr", map[string]string{"ADDR": "nope"}, "ADDR"},
+		{"bad kms addr", map[string]string{"KMS_ADDR": "nope"}, "KMS_ADDR"},
+		{"one port for both", map[string]string{"ADDR": ":9000", "KMS_ADDR": "127.0.0.1:9000"}, "KMS_ADDR"},
 		{"relative database path", map[string]string{"DB_NAME": filepath.Join("data", "activate.db")}, "DB_NAME"},
 	}
 	for _, tt := range tests {

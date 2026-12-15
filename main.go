@@ -41,6 +41,16 @@ import (
 	"github.com/goactivate/activate/initializers"
 	"github.com/goactivate/activate/middlewares"
 	"github.com/goactivate/activate/migrations"
+	"github.com/goactivate/activate/services/events"
+	"github.com/goactivate/activate/services/kms"
+	"github.com/goactivate/activate/services/machines"
+	"github.com/goactivate/activate/services/productdb"
+	"github.com/goactivate/activate/services/products"
+	"github.com/goactivate/activate/services/settings"
+
+	// The container image has no time zone database, and TZ names the zone
+	// the server's times are given in.
+	_ "time/tzdata"
 )
 
 // Version is stamped in at build time with -ldflags "-X main.Version=...".
@@ -228,6 +238,36 @@ func runContext(ctx context.Context) error {
 		return err
 	}
 
+	// The product database is built into the binary. It is parsed once, here,
+	// and shared by everything that names a product.
+	productDB, err := productdb.Load()
+	if err != nil {
+		return fmt.Errorf("read the product database: %w", err)
+	}
+	broker := events.New()
+
+	// The settings hold the host's identity, so they are read, or made on a
+	// first start, before anything can answer a machine.
+	settingsService := settings.New(gdb, productDB, broker, log)
+	if err := settingsService.Load(ctx); err != nil {
+		return err
+	}
+
+	machinesService := machines.New(gdb, products.New(productDB), broker, log)
+	machinesService.Start()
+
+	// Start does not fail: a port that is taken is retried until it is free,
+	// and the web interface stays up to say so in the meantime.
+	kmsServer := kms.NewServer(cfg.Server.KMSAddr, kms.NewHandler(productDB, settingsService.KMS, machinesService, log), log)
+	kmsServer.Start(ctx)
+
+	pruneCtx, stopPruning := context.WithCancel(ctx)
+	pruned := make(chan struct{})
+	go func() {
+		defer close(pruned)
+		machinesService.RunPruner(pruneCtx, settingsService.Rules)
+	}()
+
 	reg := metrics.NewRegistry(Version)
 
 	deps := api.Deps{
@@ -241,7 +281,22 @@ func runContext(ctx context.Context) error {
 	api.RegisterAPI(r, deps)
 	api.RegisterFallback(r, deps) // last: claims NoRoute
 
-	return serve(ctx, newServer(cfg, r), cfg, log)
+	err = serve(ctx, newServer(cfg, r), cfg, log)
+
+	// The KMS port closes first, so that nothing new reaches the recorder; the
+	// recorder then writes down what is still waiting, and only after that
+	// does the database close, in the defer above.
+	stopPruning()
+	<-pruned
+	stopCtx, cancel := context.WithTimeout(context.Background(), cfg.Server.ShutdownTimeout)
+	defer cancel()
+	if kerr := kmsServer.Shutdown(stopCtx); kerr != nil {
+		log.Warn("the KMS port did not close cleanly", "error", kerr)
+	}
+	if rerr := machinesService.Stop(stopCtx); rerr != nil {
+		log.Warn("requests were still waiting to be written down at shutdown", "error", rerr)
+	}
+	return err
 }
 
 // newEngine builds the Gin engine.
