@@ -173,6 +173,61 @@ func assertEPID(t *testing.T, epid string) {
 	}
 }
 
+// TestServerEndToEnd drives the real TCP listener: bind handshake, then an
+// activation request, exactly as a Windows client would.
+func TestServerEndToEnd(t *testing.T) {
+	db := productdb.MustLoad()
+	store := &recordingStore{}
+
+	// Port 0 lets the OS pick a free port.
+	srv := NewServer("127.0.0.1:0", newTestHandler(DefaultSettings(), store), quietLogger())
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	srv.Start(ctx)
+	status := srv.Status()
+	if !status.Listening {
+		t.Fatalf("not listening: %v", status.Err)
+	}
+	t.Cleanup(func() {
+		shutdownCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
+		defer done()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			t.Errorf("Shutdown: %v", err)
+		}
+	})
+
+	addr := status.Addr
+
+	for _, version := range []uint16{4, 5, 6} {
+		t.Run("v"+strconv.Itoa(int(version)), func(t *testing.T) {
+			dialCtx, done := context.WithTimeout(context.Background(), 10*time.Second)
+			defer done()
+
+			result, err := Activate(dialCtx, addr, db, RequestOptions{
+				Version:     version,
+				MachineName: "E2E-PC",
+			})
+			if err != nil {
+				t.Fatalf("Activate: %v", err)
+			}
+
+			if !result.BoundOK {
+				t.Error("bind was not accepted")
+			}
+			if result.Detail.Response.ClientMachineID != result.Request.ClientMachineID {
+				t.Error("client machine id not echoed over the wire")
+			}
+			assertEPID(t, result.Detail.Response.KMSEpid)
+		})
+	}
+
+	if store.count() != 3 {
+		t.Errorf("store recorded %d exchanges, want 3", store.count())
+	}
+}
+
 // TestKeptEPID checks that the kept identity's ePID is answered for its own
 // application, instead of one made up for the request.
 func TestKeptEPID(t *testing.T) {
