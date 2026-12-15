@@ -20,12 +20,86 @@ import (
 	"io"
 	"net"
 	"strconv"
+	"strings"
 	"syscall"
 	"testing"
 	"time"
 
 	"github.com/goactivate/activate/services/productdb"
 )
+
+func TestWithLCID(t *testing.T) {
+	const epid = "03612-00206-563-412907-03-1033-26100.0000-0892025"
+
+	cases := []struct {
+		name string
+		epid string
+		lcid int
+		want string
+	}{
+		{"changes the language only", epid, 2057, "03612-00206-563-412907-03-2057-26100.0000-0892025"},
+		{"same language is unchanged", epid, 1033, epid},
+		{"not an ePID is left alone", "not-an-epid", 2057, "not-an-epid"},
+		{"empty is left alone", "", 2057, ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := WithLCID(tc.epid, tc.lcid); got != tc.want {
+				t.Errorf("WithLCID(%q, %d) = %q, want %q", tc.epid, tc.lcid, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestLCIDOf(t *testing.T) {
+	cases := []struct {
+		epid string
+		want int
+	}{
+		{"03612-00206-563-412907-03-1033-26100.0000-0892025", 1033},
+		{"03612-00096-208-339651-03-1041-26100.0000-0892025", 1041},
+		{"03612-00206-563-412907-03-xx-26100.0000-0892025", 0},
+		{"", 0},
+	}
+	for _, tc := range cases {
+		if got := LCIDOf(tc.epid); got != tc.want {
+			t.Errorf("LCIDOf(%q) = %d, want %d", tc.epid, got, tc.want)
+		}
+	}
+}
+
+// TestNewIdentity checks that a new identity has an ePID for each application,
+// in the language asked for, from that application's own key ranges.
+func TestNewIdentity(t *testing.T) {
+	id := NewIdentity(productdb.MustLoad(), 2057)
+
+	cases := []struct {
+		name  string
+		epid  string
+		group string
+	}{
+		{"Windows", id.EPIDWindows, "00206"},
+		{"Office", id.EPIDOffice, "00206"},
+		{"Office 2010", id.EPIDOffice2010, "00096"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if !epidPattern.MatchString(tc.epid) {
+				t.Fatalf("ePID %q does not match the expected shape", tc.epid)
+			}
+			parts := strings.Split(tc.epid, "-")
+			if parts[1] != tc.group {
+				t.Errorf("group = %s, want %s", parts[1], tc.group)
+			}
+			if LCIDOf(tc.epid) != 2057 {
+				t.Errorf("language = %d, want 2057", LCIDOf(tc.epid))
+			}
+		})
+	}
+	if len(id.HWID) != hwidSize {
+		t.Errorf("hardware id is %d bytes, want %d", len(id.HWID), hwidSize)
+	}
+}
 
 // TestSettingsApplyPerRequest checks that the handler reads its settings for
 // every request, so a change on the settings page needs no restart.
