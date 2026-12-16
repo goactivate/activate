@@ -55,6 +55,7 @@ type stack struct {
 	t        *testing.T
 	engine   *gin.Engine
 	machines *machines.Service
+	settings *settings.Service
 	kms      *kms.Server
 }
 
@@ -104,6 +105,7 @@ func newStackOn(t *testing.T, kmsAddr string) *stack {
 	s := &stack{
 		t:        t,
 		machines: ms,
+		settings: set,
 		kms:      kmsServer,
 	}
 	deps := api.Deps{

@@ -45,11 +45,15 @@ func TestRouteTable(t *testing.T) {
 		"GET /api/v1/requests/:id",
 		"GET /api/v1/requests/counts",
 		"GET /api/v1/server",
+		"GET /api/v1/settings",
 		"GET /health",
 		"POST /api/v1/machines/forget",
 		"POST /api/v1/server/retry",
 		"POST /api/v1/server/self-test",
+		"POST /api/v1/settings/identity",
 		"PUT /api/v1/machines/:name/note",
+		"PUT /api/v1/settings/data",
+		"PUT /api/v1/settings/server",
 	}
 
 	var got []string

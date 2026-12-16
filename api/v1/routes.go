@@ -18,6 +18,7 @@ package v1
 
 import (
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -27,6 +28,7 @@ import (
 	"github.com/goactivate/activate/api/v1/products"
 	"github.com/goactivate/activate/api/v1/requests"
 	"github.com/goactivate/activate/api/v1/server"
+	"github.com/goactivate/activate/api/v1/settings"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/middlewares"
 	"github.com/goactivate/activate/services/kms"
@@ -69,6 +71,7 @@ func RegisterRoutes(g *gin.RouterGroup, d Deps) {
 	machines.RegisterRoutes(open, machines.NewHandler(d.Machines, d.Catalog, d.Location))
 	requests.RegisterRoutes(open, requests.NewHandler(d.Machines, d.Settings, d.Catalog, d.Location))
 	products.RegisterRoutes(open, products.NewHandler(d.Catalog, d.Machines, d.Settings))
+	settings.RegisterRoutes(open, settings.NewHandler(d.Settings, environment(d.Config, zone)))
 }
 
 // zoneName is the IANA name of loc, for the pages to show times in the zone
@@ -82,4 +85,16 @@ func zoneName(loc *time.Location) string {
 		return ""
 	}
 	return loc.String()
+}
+
+// environment is the settings Settings › Server shows from the environment,
+// as Activate is running with them.
+func environment(cfg config.Config, zone string) []settings.EnvValue {
+	return []settings.EnvValue{
+		{Name: "KMS_ADDR", Value: cfg.Server.KMSAddr},
+		{Name: "ADDR", Value: cfg.Server.Addr},
+		{Name: "DB_NAME", Value: cfg.Database.Name},
+		{Name: "LOG_LEVEL", Value: strings.ToLower(cfg.App.LogLevel.String())},
+		{Name: "TZ", Value: zone},
+	}
 }

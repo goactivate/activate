@@ -174,3 +174,33 @@ func TestNewIdentityKeepsTheLanguage(t *testing.T) {
 		t.Errorf("new ePID %s lost the language", after.EPIDWindows)
 	}
 }
+
+// A refusal names the field it is about, as the forms' JSON names it.
+func TestRefusalsNameTheirField(t *testing.T) {
+	s := load(t, openDB(t), events.New())
+	ctx := context.Background()
+	good := settings.ServerInput{Address: "kms.corp.lan", Port: 1688, LCID: 1033, RenewalDays: 7, RetryHours: 2}
+	tests := []struct {
+		field string
+		in    func(settings.ServerInput) settings.ServerInput
+	}{
+		{"address", func(in settings.ServerInput) settings.ServerInput { in.Address = "http://kms"; return in }},
+		{"port", func(in settings.ServerInput) settings.ServerInput { in.Port = 0; return in }},
+		{"domain", func(in settings.ServerInput) settings.ServerInput { in.Domain = "not a domain"; return in }},
+		{"lcid", func(in settings.ServerInput) settings.ServerInput { in.LCID = 9999; return in }},
+		{"renewal_days", func(in settings.ServerInput) settings.ServerInput { in.RenewalDays = 31; return in }},
+		{"retry_hours", func(in settings.ServerInput) settings.ServerInput { in.RetryHours = 0; return in }},
+		{"client_count", func(in settings.ServerInput) settings.ServerInput { in.ClientCount = -1; return in }},
+	}
+	for _, tt := range tests {
+		t.Run(tt.field, func(t *testing.T) {
+			e, ok := apierr.As(s.SaveServer(ctx, tt.in(good)))
+			if !ok || e.Details["field"] != tt.field {
+				t.Errorf("refusal = %v, want one naming %s", e, tt.field)
+			}
+		})
+	}
+	if e, ok := apierr.As(s.SaveData(ctx, settings.DataInput{KeepRequestsDays: 7, ForgetMachines: models.ForgetNever})); !ok || e.Details["field"] != "keep_requests_days" {
+		t.Errorf("data refusal = %v", e)
+	}
+}

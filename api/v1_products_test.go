@@ -13,6 +13,7 @@
 package api_test
 
 import (
+	"net/http"
 	"testing"
 	"time"
 )
@@ -64,4 +65,29 @@ func TestProducts(t *testing.T) {
 	if len(found.Items) != 1 || found.Items[0].SKUID != windowsPro.String() {
 		t.Errorf("searching by key = %+v", found.Items)
 	}
+
+	// A fixed count is what every product is told, within what it accepts.
+	if w := s.call(http.MethodPut, "/api/v1/settings/server", serverForm(func(f map[string]any) { f["client_count"] = 30 })); w.Code != http.StatusOK {
+		t.Fatalf("save = %d %s", w.Code, w.Body)
+	}
+	s.get("/api/v1/products?q=W269N", &found)
+	if found.Items[0].Reported != 30 {
+		t.Errorf("reported = %d, want the 30 set", found.Items[0].Reported)
+	}
+}
+
+// serverForm is Settings › Server's form as it stands on a new server, with
+// change made to it.
+func serverForm(change func(map[string]any)) map[string]any {
+	f := map[string]any{
+		"address":      "",
+		"port":         1688,
+		"domain":       "",
+		"lcid":         1033,
+		"renewal_days": 7,
+		"retry_hours":  2,
+		"client_count": 0,
+	}
+	change(f)
+	return f
 }

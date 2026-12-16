@@ -201,6 +201,10 @@ const (
 
 var hostname = regexp.MustCompile(`^(?i)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*\.?$`)
 
+// field names the field of the settings forms a refusal is about, as the
+// forms' JSON names it, so a page can say what went wrong under that field.
+func field(name string) map[string]any { return map[string]any{"field": name} }
+
 // SaveServer saves how machines reach the server and what they are told.
 func (s *Service) SaveServer(ctx context.Context, in ServerInput) error {
 	row := s.Get()
@@ -208,29 +212,29 @@ func (s *Service) SaveServer(ctx context.Context, in ServerInput) error {
 	address := strings.TrimSpace(in.Address)
 	switch {
 	case strings.Contains(address, "://"):
-		return apierr.Validation("the address is a name or an IP address alone, without %s", address[:strings.Index(address, "://")+3])
+		return apierr.Validation("the address is a name or an IP address alone, without %s", address[:strings.Index(address, "://")+3]).WithDetails(field("address"))
 	case address != "" && net.ParseIP(strings.Trim(address, "[]")) == nil && !hostname.MatchString(address):
-		return apierr.Validation("%q is not a name or an IP address", address)
+		return apierr.Validation("%q is not a name or an IP address", address).WithDetails(field("address"))
 	}
 	if in.Port < 1 || in.Port > 65535 {
-		return apierr.Validation("the port is a number from 1 to 65535")
+		return apierr.Validation("the port is a number from 1 to 65535").WithDetails(field("port"))
 	}
 	domain := strings.Trim(strings.TrimSpace(in.Domain), ".")
 	if domain != "" && !hostname.MatchString(domain) {
-		return apierr.Validation("%q is not a DNS domain", domain)
+		return apierr.Validation("%q is not a DNS domain", domain).WithDetails(field("domain"))
 	}
 	if !slices.ContainsFunc(Languages, func(l Language) bool { return l.LCID == in.LCID }) && in.LCID != row.LCID {
-		return apierr.Validation("choose a language from the list")
+		return apierr.Validation("choose a language from the list").WithDetails(field("lcid"))
 	}
 	renewal, retry := in.RenewalDays*24*60, in.RetryHours*60
 	if renewal < minInterval || renewal > maxInterval {
-		return apierr.Validation("renew every is from 1 to 30 days")
+		return apierr.Validation("renew every is from 1 to 30 days").WithDetails(field("renewal_days"))
 	}
 	if retry < minInterval || retry > maxInterval {
-		return apierr.Validation("retry every is from 1 to 720 hours")
+		return apierr.Validation("retry every is from 1 to 720 hours").WithDetails(field("retry_hours"))
 	}
 	if in.ClientCount < 0 || in.ClientCount > 10000 {
-		return apierr.Validation("the number of clients is from 1 to 10000")
+		return apierr.Validation("the number of clients is from 1 to 10000").WithDetails(field("client_count"))
 	}
 
 	row.Address = strings.Trim(address, "[]")
@@ -257,10 +261,10 @@ type DataInput struct {
 // SaveData saves what is kept.
 func (s *Service) SaveData(ctx context.Context, in DataInput) error {
 	if !slices.Contains(KeepRequestsChoices, in.KeepRequestsDays) {
-		return apierr.Validation("choose how long to keep requests from the list")
+		return apierr.Validation("choose how long to keep requests from the list").WithDetails(field("keep_requests_days"))
 	}
 	if !slices.Contains(ForgetChoices, in.ForgetMachines) {
-		return apierr.Validation("choose when to forget machines from the list")
+		return apierr.Validation("choose when to forget machines from the list").WithDetails(field("forget_machines"))
 	}
 	row := s.Get()
 	row.KeepRequestsDays = in.KeepRequestsDays
