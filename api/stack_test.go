@@ -42,10 +42,11 @@ import (
 
 // Products the tests ask for, by SKU ID, and the groups they count in.
 var (
-	windowsPro    = uuid.MustParse("2de67392-b7a7-462a-b1ca-108dd189f588")
-	windowsGroup  = uuid.MustParse("58e2134f-8e11-4d17-9cb2-91069c151148")
-	officeProPlus = uuid.MustParse("b322da9c-a2e2-4058-9e4e-f59a6970bd69")
-	office2013    = uuid.MustParse("e6a6f1bf-9d40-40c3-aa9f-c77ba21578c0")
+	windowsPro     = uuid.MustParse("2de67392-b7a7-462a-b1ca-108dd189f588")
+	windowsGroup   = uuid.MustParse("58e2134f-8e11-4d17-9cb2-91069c151148")
+	officeProPlus  = uuid.MustParse("b322da9c-a2e2-4058-9e4e-f59a6970bd69")
+	office2013     = uuid.MustParse("e6a6f1bf-9d40-40c3-aa9f-c77ba21578c0")
+	unknownProduct = uuid.MustParse("00000000-0000-4000-8000-00000000beef")
 )
 
 // stack is the whole API, as main builds it, over a database of its own and

@@ -78,6 +78,21 @@ func Licence(status uint32) string {
 	return fmt.Sprintf("Status %d", status)
 }
 
+// application names the application a request came from.
+var application = map[string]string{
+	kms.AppWindows.String():    "Windows",
+	kms.AppOffice.String():     "Office 2013 and later",
+	kms.AppOffice2010.String(): "Office 2010",
+}
+
+// Application says in words which application asked: Windows, or which Office.
+func Application(appID string) string {
+	if s, ok := application[appID]; ok {
+		return s
+	}
+	return appID
+}
+
 // MachineProduct is one product a machine has activated.
 type MachineProduct struct {
 	Product

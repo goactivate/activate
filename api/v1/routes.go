@@ -24,6 +24,7 @@ import (
 
 	"github.com/goactivate/activate/api/v1/machines"
 	"github.com/goactivate/activate/api/v1/overview"
+	"github.com/goactivate/activate/api/v1/requests"
 	"github.com/goactivate/activate/api/v1/server"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/middlewares"
@@ -65,6 +66,7 @@ func RegisterRoutes(g *gin.RouterGroup, d Deps) {
 	server.RegisterRoutes(open, server.NewHandler(d.KMS, d.Settings, d.Machines, d.SelfTest, d.Config.App.Version, d.Started, zone))
 	overview.RegisterRoutes(open, overview.NewHandler(d.Machines, d.Catalog, d.Location))
 	machines.RegisterRoutes(open, machines.NewHandler(d.Machines, d.Catalog, d.Location))
+	requests.RegisterRoutes(open, requests.NewHandler(d.Machines, d.Settings, d.Catalog, d.Location))
 }
 
 // zoneName is the IANA name of loc, for the pages to show times in the zone
