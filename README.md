@@ -26,6 +26,28 @@ annotated `.env.example`.
 
 Then open <http://localhost:8080/health>.
 
+## Asking it as a machine does
+
+`activate ask` asks a KMS server for activation the way Windows does, and says
+what it answered, from any machine, Windows or not. Nothing on the machine it
+runs on changes. It is how to check that a KMS server, this one or another,
+answers.
+
+```console
+$ activate ask kms.lan
+kms.lan:1688 answered Windows 10/11 Pro, v6, in 1ms
+  Machine        DESKTOP-01, 7c2d1e4a-…
+  Host ePID      03612-00206-…
+  Client count   50, and it needs 25
+  Renew every    10080 minutes
+  Retry every    120 minutes
+  Hardware ID    364F463A8863D35F
+```
+
+It exits 0 when the answer is one a machine would accept, and 1 otherwise.
+`activate ask -h` lists its flags: the product, the version of the protocol,
+the machine's name and ID, and how far off its clock is.
+
 ## Configuration
 
 Everything is read from the environment, or from a `.env` file in the working

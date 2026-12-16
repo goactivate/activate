@@ -98,6 +98,9 @@ func handleArgs(args []string) (code int, handled bool) {
 
 	case "healthcheck":
 		return healthcheck(), true
+
+	case "ask":
+		return ask(args[1:], os.Stdout, os.Stderr), true
 	}
 	return 0, false
 }
@@ -108,6 +111,8 @@ func printUsage() {
 Usage:
   activate                 run the server
   activate healthcheck     probe /health on ADDR; exit 0 if healthy
+  activate ask [HOST:PORT] ask a KMS server for activation as a machine does, and
+                           say what it answered; activate ask -h for its flags
   activate --version       print the version
   activate --help          print this message
 

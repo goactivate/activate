@@ -56,6 +56,10 @@ type RequestOptions struct {
 
 	// RequiredClientCount defaults to the product's own N-count policy.
 	RequiredClientCount uint32
+
+	// ClockOffset is how far the machine's clock is from the real time, which
+	// its request carries: a machine whose clock is wrong says the wrong time.
+	ClockOffset time.Duration
 }
 
 // keyFor returns the protocol key and cipher variant for a version.
@@ -120,7 +124,7 @@ func NewRequest(db *productdb.DB, opts RequestOptions) (*wire.Request, error) {
 		KMSCountedID:        edition.Group.ID,
 		ClientMachineID:     cmid,
 		RequiredClientCount: count,
-		RequestTime:         wire.TimeToFiletime(time.Now()),
+		RequestTime:         wire.TimeToFiletime(time.Now().Add(opts.ClockOffset)),
 		MachineName:         name,
 	}, nil
 }
