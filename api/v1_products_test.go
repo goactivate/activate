@@ -1,0 +1,67 @@
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+// http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+package api_test
+
+import (
+	"testing"
+	"time"
+)
+
+type product struct {
+	SKUID         string `json:"sku_id"`
+	Name          string `json:"name"`
+	Family        string `json:"family"`
+	Group         string `json:"group"`
+	Key           string `json:"key"`
+	ClientsNeeded int    `json:"clients_needed"`
+	Reported      uint32 `json:"reported"`
+	Protocol      string `json:"protocol"`
+	Current       bool   `json:"current"`
+	Machines      int64  `json:"machines"`
+}
+
+func TestProducts(t *testing.T) {
+	s := newStack(t)
+	now := time.Now().UTC()
+	s.write(windowsAsks("DESKTOP-01", now, 0), windowsAsks("DESKTOP-02", now, 0))
+
+	var all struct {
+		Items []product `json:"items"`
+	}
+	s.get("/api/v1/products", &all)
+	if len(all.Items) < 100 {
+		t.Fatalf("the catalog has %d products", len(all.Items))
+	}
+	families := map[string]int{}
+	var pro product
+	for _, p := range all.Items {
+		families[p.Family]++
+		if p.SKUID == windowsPro.String() {
+			pro = p
+		}
+	}
+	if families["windows"] == 0 || families["server"] == 0 || families["office"] == 0 {
+		t.Errorf("families = %v", families)
+	}
+	if pro.Name != "Windows 10/11 Pro" || pro.Key != "W269N-WFGWX-YVC9B-4J6C9-T83GX" || pro.ClientsNeeded != 25 || pro.Reported != 50 || pro.Machines != 2 || !pro.Current || pro.Protocol != "v6" {
+		t.Errorf("Windows 10/11 Pro = %+v", pro)
+	}
+
+	var found struct {
+		Items []product `json:"items"`
+	}
+	s.get("/api/v1/products?q=W269N", &found)
+	if len(found.Items) != 1 || found.Items[0].SKUID != windowsPro.String() {
+		t.Errorf("searching by key = %+v", found.Items)
+	}
+}
