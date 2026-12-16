@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: Apache-2.0
+// IBM Plex Sans for the interface, and IBM Plex Mono for what a person copies or compares character by character (a key,
+// an ID, a command), latin only, as woff2 (every browser that can run the interface reads it), from the @fontsource
+// packages under the SIL Open Font License. Each face is its own file under assets/fonts, so a browser keeps it for good
+// once it has it. Only the weights the pages use are here.
+//
+// font-display: swap draws the words at once in the system face and swaps Plex in when it arrives, rather than showing
+// a page with no words for as long as a font takes.
+
+@mixin face($family, $weight, $file) {
+  @font-face {
+    font-family: $family;
+    font-style: normal;
+    font-weight: $weight;
+    font-display: swap;
+    src: url($file) format("woff2");
+  }
+}
+
+@each $weight in (400, 500, 600, 700) {
+  @include face(
+    "IBM Plex Sans",
+    $weight,
+    "@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-#{$weight}-normal.woff2"
+  );
+}
+@each $weight in (400, 500, 600) {
+  @include face(
+    "IBM Plex Mono",
+    $weight,
+    "@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-#{$weight}-normal.woff2"
+  );
+}

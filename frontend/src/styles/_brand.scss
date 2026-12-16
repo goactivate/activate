@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: Apache-2.0
+// The palette in the page, and what Bootstrap leaves as it is from one colour mode to the other.
+
+// ---- the palette, as custom properties
+// Each colour of _variables.scss as --ac-<role>, for the light scheme and for the dark one. They are set where Bootstrap
+// sets its own: on the page, and on any part of it given a colour mode of its own.
+@mixin palette-properties($scheme) {
+  @each $role, $colour in map-get($palettes, $scheme) {
+    --ac-#{$role}: #{$colour};
+  }
+  @each $role, $colour in map-get($tints, $scheme) {
+    --ac-#{$role}: #{$colour};
+  }
+  // The mark keeps its ultraviolet tile and white key in both schemes.
+  --ac-tile: #6236e0;
+  --ac-key: #ffffff;
+  // Windows and Office, in charts only. Validated as a pair on each scheme's surface (worst CVD ΔE 26.6 light, 27.5
+  // dark); light orange is under 3:1 on white, so every chart that uses it labels its values in words.
+  $win: #257de0;
+  $off: #f47230;
+  @if $scheme == dark {
+    $win: #338ced;
+    $off: #e76624;
+  }
+  --ac-win: #{$win};
+  --ac-off: #{$off};
+  // A shadow is used once, under what floats over the page (a menu, a window). Flat everywhere else.
+  $float-alpha: 0.12;
+  @if $scheme == dark {
+    $float-alpha: 0.5;
+  }
+  --ac-accent-wash: #{mix(palette($scheme, accent), palette($scheme, surface), 12%)};
+  --ac-float: 0 12px 32px #{rgba(palette(light, fg), $float-alpha)};
+}
+
+:root,
+[data-bs-theme="light"] {
+  @include palette-properties(light);
+}
+
+[data-bs-theme="dark"] {
+  @include palette-properties(dark);
+}
+
+// ---- the colours that Bootstrap keeps from one mode to the other
+// A button, a status colour used as text, the focus ring: Bootstrap draws them in the light scheme's colour in the dark
+// mode too, which on a night page is too dark to read. The palette has a colour of each for the dark scheme, so in the
+// dark mode they are those. Setting the theme colour sets every utility that reads it (text-danger, bg-primary); a
+// button keeps its colours in properties of its own, so it is given them.
+[data-bs-theme="dark"] {
+  $on-colour: palette(dark, on-accent);
+
+  --#{$prefix}focus-ring-color: #{rgba(palette(dark, accent), 0.45)};
+
+  @each $name, $role in (primary: accent, success: ok, warning: warn, danger: danger, info: accent) {
+    $colour: palette(dark, $role);
+
+    --#{$prefix}#{$name}: #{$colour};
+    --#{$prefix}#{$name}-rgb: #{to-rgb($colour)};
+
+    .btn-#{$name} {
+      @include button-variant($colour, $colour, $color: $on-colour);
+    }
+    .btn-outline-#{$name} {
+      @include button-outline-variant($colour, $color-hover: $on-colour);
+    }
+    .text-bg-#{$name} {
+      color: $on-colour !important;
+    }
+  }
+
+  .btn-outline-secondary {
+    @include button-outline-variant(palette(dark, muted), $color-hover: $on-colour);
+  }
+
+  .nav-underline {
+    --#{$prefix}nav-underline-link-active-color: #{palette(dark, fg)};
+  }
+
+  .form-control:focus,
+  .form-select:focus,
+  .form-check-input:focus {
+    border-color: palette(dark, accent);
+    box-shadow: 0 0 0 $focus-ring-width rgba(palette(dark, accent), 0.35);
+  }
+
+  // An empty box or an off switch needs a stronger edge than the dark scheme's hairline to be seen at all.
+  .form-check-input {
+    border-color: rgba(palette(dark, muted), 0.55);
+  }
+  .form-check-input:checked {
+    background-color: palette(dark, accent);
+    border-color: palette(dark, accent);
+  }
+  .form-check-input:checked[type="checkbox"] {
+    --#{$prefix}form-check-bg-image: #{escape-svg(
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'><path fill='none' stroke='#{$on-colour}' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/></svg>")
+      )};
+  }
+  .form-check-input:checked[type="radio"] {
+    --#{$prefix}form-check-bg-image: #{escape-svg(
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'><circle r='2' fill='#{$on-colour}'/></svg>")
+      )};
+  }
+  .form-switch .form-check-input:checked {
+    --#{$prefix}form-switch-bg: #{escape-svg(
+        url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'><circle r='3' fill='#{$on-colour}'/></svg>")
+      )};
+  }
+}
