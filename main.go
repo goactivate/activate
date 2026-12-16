@@ -284,11 +284,15 @@ func runContext(ctx context.Context) error {
 			Log:      log,
 			Started:  started,
 			Location: time.Local,
+			// The pages' event streams end when the server begins to stop,
+			// rather than holding it until its shutdown timeout runs out.
+			Stopping: ctx.Done(),
 			KMS:      kmsServer,
 			Settings: settingsService,
 			Machines: machinesService,
 			Catalog:  catalog,
 			SelfTest: selftest.New(productDB, kmsServer.Status),
+			Events:   broker,
 		},
 	}
 

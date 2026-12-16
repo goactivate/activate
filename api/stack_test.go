@@ -57,6 +57,8 @@ type stack struct {
 	machines *machines.Service
 	settings *settings.Service
 	kms      *kms.Server
+	broker   *events.Broker
+	stopping chan struct{}
 }
 
 // newStack builds the API with its KMS port on a free port of loopback.
@@ -107,6 +109,8 @@ func newStackOn(t *testing.T, kmsAddr string) *stack {
 		machines: ms,
 		settings: set,
 		kms:      kmsServer,
+		broker:   broker,
+		stopping: make(chan struct{}),
 	}
 	deps := api.Deps{
 		Config: cfg,
@@ -117,11 +121,13 @@ func newStackOn(t *testing.T, kmsAddr string) *stack {
 			Log:      log,
 			Started:  time.Now().Add(-time.Hour),
 			Location: time.UTC,
+			Stopping: s.stopping,
 			KMS:      kmsServer,
 			Settings: set,
 			Machines: ms,
 			Catalog:  catalog,
 			SelfTest: selftest.New(productDB, kmsServer.Status),
+			Events:   broker,
 		},
 	}
 	s.engine = gin.New()

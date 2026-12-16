@@ -37,6 +37,7 @@ func TestRouteTable(t *testing.T) {
 		"DELETE /api/v1/machines/:name",
 		"GET /api/v1/data",
 		"GET /api/v1/data/backup",
+		"GET /api/v1/events",
 		"GET /api/v1/machines",
 		"GET /api/v1/machines.csv",
 		"GET /api/v1/machines/:name",

@@ -24,6 +24,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/goactivate/activate/api/v1/data"
+	"github.com/goactivate/activate/api/v1/events"
 	"github.com/goactivate/activate/api/v1/machines"
 	"github.com/goactivate/activate/api/v1/overview"
 	"github.com/goactivate/activate/api/v1/products"
@@ -32,6 +33,7 @@ import (
 	"github.com/goactivate/activate/api/v1/settings"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/middlewares"
+	eventsservice "github.com/goactivate/activate/services/events"
 	"github.com/goactivate/activate/services/kms"
 	machinesservice "github.com/goactivate/activate/services/machines"
 	productsservice "github.com/goactivate/activate/services/products"
@@ -48,12 +50,16 @@ type Deps struct {
 	// Location is the zone the server keeps its calendar in: what today is,
 	// and what the days of the chart are. It is time.Local, which TZ sets.
 	Location *time.Location
+	// Stopping closes when the server begins to stop, which ends the event
+	// streams the pages hold open.
+	Stopping <-chan struct{}
 
 	KMS      *kms.Server
 	Settings *settingsservice.Service
 	Machines *machinesservice.Service
 	Catalog  *productsservice.Catalog
 	SelfTest *selftest.Tester
+	Events   *eventsservice.Broker
 }
 
 // RegisterRoutes mounts the version on g.
@@ -68,6 +74,7 @@ func RegisterRoutes(g *gin.RouterGroup, d Deps) {
 
 	zone := zoneName(d.Location)
 	server.RegisterRoutes(open, server.NewHandler(d.KMS, d.Settings, d.Machines, d.SelfTest, d.Config.App.Version, d.Started, zone))
+	events.RegisterRoutes(open, events.NewHandler(d.Events, d.Stopping))
 	overview.RegisterRoutes(open, overview.NewHandler(d.Machines, d.Catalog, d.Location))
 	machines.RegisterRoutes(open, machines.NewHandler(d.Machines, d.Catalog, d.Location))
 	requests.RegisterRoutes(open, requests.NewHandler(d.Machines, d.Settings, d.Catalog, d.Location))
