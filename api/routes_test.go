@@ -35,6 +35,7 @@ func newRouter(t *testing.T) *gin.Engine {
 func TestRouteTable(t *testing.T) {
 	want := []string{
 		"DELETE /api/v1/machines/:name",
+		"GET /activate.ps1",
 		"GET /api/v1/connect/dns",
 		"GET /api/v1/data",
 		"GET /api/v1/data/backup",

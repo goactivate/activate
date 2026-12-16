@@ -25,6 +25,7 @@ import (
 	"gorm.io/gorm"
 
 	"github.com/goactivate/activate/api/metrics"
+	"github.com/goactivate/activate/api/script"
 	v1 "github.com/goactivate/activate/api/v1"
 	"github.com/goactivate/activate/apierr"
 	"github.com/goactivate/activate/config"
@@ -37,7 +38,8 @@ type Deps struct {
 	Log     *slog.Logger
 	Metrics *metrics.Registry
 	DB      *gorm.DB
-	// V1 is what version 1 of the API needs.
+	// V1 is what version 1 of the API needs. The script at /activate.ps1
+	// shares its settings and its catalog.
 	V1 v1.Deps
 }
 
@@ -49,6 +51,10 @@ func RegisterAPI(r *gin.Engine, d Deps) {
 	if d.Metrics != nil {
 		r.GET("/metrics", metrics.RequireToken(d.Config.Server.MetricsToken), d.Metrics.Handler())
 	}
+
+	// The one-command script is at the root, outside the version: its
+	// address is typed by people, on the machine to activate.
+	script.RegisterRoutes(r, script.NewHandler(d.V1.Settings, d.V1.Catalog))
 
 	v1.RegisterRoutes(r.Group("/api/v1"), d.V1)
 }
