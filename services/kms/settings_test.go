@@ -309,15 +309,16 @@ func TestPortTaken(t *testing.T) {
 
 func TestStatusProblem(t *testing.T) {
 	cases := []struct {
-		name string
-		err  error
-		want string
+		name  string
+		err   error
+		want  string
+		taken bool
 	}{
-		{"listening", nil, ""},
-		{"in use", &net.OpError{Op: "listen", Err: syscall.EADDRINUSE}, "Another program is using port 1688."},
-		{"not allowed", fmt.Errorf("listen: %w", syscall.EACCES), "Activate is not allowed to use port 1688."},
-		{"no such address", syscall.EADDRNOTAVAIL, "This computer has no address 10.9.9.9:1688."},
-		{"anything else", errors.New("something odd"), "something odd"},
+		{"listening", nil, "", false},
+		{"in use", &net.OpError{Op: "listen", Err: syscall.EADDRINUSE}, "Another program is using port 1688.", true},
+		{"not allowed", fmt.Errorf("listen: %w", syscall.EACCES), "Activate is not allowed to use port 1688.", false},
+		{"no such address", syscall.EADDRNOTAVAIL, "This computer has no address 10.9.9.9:1688.", false},
+		{"anything else", errors.New("something odd"), "something odd", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -325,6 +326,55 @@ func TestStatusProblem(t *testing.T) {
 			if got := st.Problem(); got != tc.want {
 				t.Errorf("Problem() = %q, want %q", got, tc.want)
 			}
+			if got := st.PortTaken(); got != tc.taken {
+				t.Errorf("PortTaken() = %v, want %v", got, tc.taken)
+			}
 		})
+	}
+}
+
+// RetryNow takes a port that has just come free at once, without waiting for
+// the next retry, and does nothing to a server that is answering already.
+func TestRetryNow(t *testing.T) {
+	var lc net.ListenConfig
+	holder, err := lc.Listen(context.Background(), "tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	addr := holder.Addr().String()
+
+	srv := NewServer(addr, newTestHandler(DefaultSettings(), nil), quietLogger())
+	srv.retry = time.Hour // never, in a test: only RetryNow can take it
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	srv.Start(ctx)
+	defer func() {
+		shutdownCtx, done := context.WithTimeout(context.Background(), 5*time.Second)
+		defer done()
+		if err := srv.Shutdown(shutdownCtx); err != nil {
+			t.Errorf("Shutdown: %v", err)
+		}
+	}()
+
+	waitCtx, stop := context.WithTimeout(ctx, 5*time.Second)
+	defer stop()
+	if st := srv.RetryNow(waitCtx); st.Listening {
+		t.Fatal("took a port another program holds")
+	}
+	if err := holder.Close(); err != nil {
+		t.Fatalf("close: %v", err)
+	}
+	// The run loop may not be back in its wait the instant the last try
+	// returned, so a try that found nobody waiting is made again.
+	deadline := time.Now().Add(5 * time.Second)
+	for !srv.RetryNow(waitCtx).Listening {
+		if time.Now().After(deadline) {
+			t.Fatalf("RetryNow did not take the port once it was free: %v", srv.Status().Err)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if st := srv.RetryNow(waitCtx); !st.Listening {
+		t.Fatal("RetryNow upset a server that was answering")
 	}
 }

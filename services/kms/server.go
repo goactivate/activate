@@ -80,6 +80,13 @@ func (st Status) Port() int {
 	return n
 }
 
+// PortTaken reports whether the port is not being answered because another
+// program has it: most often the KMS server Activate is replacing, still
+// running, which the overview says so that it can be stopped.
+func (st Status) PortTaken() bool {
+	return errors.Is(st.Err, syscall.EADDRINUSE)
+}
+
 // Problem says, in words, why the port is not being answered.
 func (st Status) Problem() string {
 	switch {
@@ -108,6 +115,9 @@ type Server struct {
 	status   Status
 	closed   bool
 	stop     chan struct{}
+	// wake is how RetryNow cuts the wait between tries short. It carries
+	// the channel the try is reported done on.
+	wake chan chan struct{}
 
 	wg sync.WaitGroup
 }
@@ -124,6 +134,7 @@ func NewServer(addr string, handler *Handler, log *slog.Logger) *Server {
 		retry:   BindRetry,
 		status:  Status{Addr: addr},
 		stop:    make(chan struct{}),
+		wake:    make(chan chan struct{}),
 	}
 }
 
@@ -160,14 +171,19 @@ func (s *Server) Start(ctx context.Context) {
 func (s *Server) run(ctx context.Context, listener net.Listener) {
 	for {
 		if listener == nil {
+			var tried chan struct{}
 			select {
 			case <-ctx.Done():
 				return
 			case <-s.stop:
 				return
 			case <-time.After(s.retry):
+			case tried = <-s.wake:
 			}
 			listener = s.bind(ctx)
+			if tried != nil {
+				close(tried)
+			}
 			continue
 		}
 
@@ -181,6 +197,24 @@ func (s *Server) run(ctx context.Context, listener net.Listener) {
 		// reason to stop answering: say so, and take the port again.
 		s.setDown(errors.New("the listener stopped"))
 	}
+}
+
+// RetryNow tries to take the port at once, rather than at the next retry, and
+// returns the status after the try: the overview's "Try again now", for when
+// the program that had the port has just been stopped. A server that is
+// answering already, or has been shut down, is not waiting to try, and its
+// status is returned as it is.
+func (s *Server) RetryNow(ctx context.Context) Status {
+	tried := make(chan struct{})
+	select {
+	case s.wake <- tried:
+		select {
+		case <-tried:
+		case <-ctx.Done():
+		}
+	default:
+	}
+	return s.Status()
 }
 
 // bind tries to take the port, recording the outcome in the status.

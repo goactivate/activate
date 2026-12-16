@@ -37,15 +37,19 @@ import (
 
 	"github.com/goactivate/activate/api"
 	"github.com/goactivate/activate/api/metrics"
+	"github.com/goactivate/activate/api/ui"
+	v1 "github.com/goactivate/activate/api/v1"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/initializers"
 	"github.com/goactivate/activate/middlewares"
 	"github.com/goactivate/activate/migrations"
+	"github.com/goactivate/activate/services/connect"
 	"github.com/goactivate/activate/services/events"
 	"github.com/goactivate/activate/services/kms"
 	"github.com/goactivate/activate/services/machines"
 	"github.com/goactivate/activate/services/productdb"
 	"github.com/goactivate/activate/services/products"
+	"github.com/goactivate/activate/services/selftest"
 	"github.com/goactivate/activate/services/settings"
 
 	// The container image has no time zone database, and TZ names the zone
@@ -180,6 +184,7 @@ func run() error {
 // listener — and stop it by cancelling a context, rather than by sending itself
 // a signal.
 func runContext(ctx context.Context) error {
+	started := time.Now()
 	if err := initializers.LoadEnv(""); err != nil {
 		return err
 	}
@@ -253,7 +258,8 @@ func runContext(ctx context.Context) error {
 		return err
 	}
 
-	machinesService := machines.New(gdb, products.New(productDB), broker, log)
+	catalog := products.New(productDB)
+	machinesService := machines.New(gdb, catalog, broker, log)
 	machinesService.Start()
 
 	// Start does not fail: a port that is taken is retried until it is free,
@@ -275,6 +281,22 @@ func runContext(ctx context.Context) error {
 		Log:     log,
 		Metrics: reg,
 		DB:      gdb,
+		V1: v1.Deps{
+			Config:   cfg,
+			Log:      log,
+			Started:  started,
+			Location: time.Local,
+			// The pages' event streams end when the server begins to stop,
+			// rather than holding it until its shutdown timeout runs out.
+			Stopping: ctx.Done(),
+			KMS:      kmsServer,
+			Settings: settingsService,
+			Machines: machinesService,
+			Catalog:  catalog,
+			SelfTest: selftest.New(productDB, kmsServer.Status),
+			Connect:  connect.New(nil),
+			Events:   broker,
+		},
 	}
 
 	r := newEngine(cfg, log, reg)
@@ -322,7 +344,7 @@ func newEngine(cfg config.Config, log *slog.Logger, reg *metrics.Registry) *gin.
 		middlewares.RequestID(log),
 		reg.Middleware(),
 		middlewares.Recovery(),
-		middlewares.SecurityHeaders(cfg.Server.HSTSEnabled),
+		middlewares.SecurityHeaders(cfg.Server.HSTSEnabled, ui.ScriptHashes()...),
 		middlewares.SkipPaths(middlewares.RequestLogger(), "/health", "/metrics"),
 	)
 

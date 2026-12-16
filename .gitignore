@@ -3,8 +3,11 @@
 .vscode/
 .DS_Store
 
-# Build output.
+# Build output. build/spa is made by `make ui`; its .gitkeep keeps the
+# directory, which //go:embed needs, in a clean checkout.
 /build/bin/
+/build/spa/*
+!/build/spa/.gitkeep
 /dist/
 /stage/
 /vendor/

@@ -1,0 +1,110 @@
+# Activate's script. It points this machine's Windows, and any volume Office,
+# Visio and Project, at the KMS server at {{.Address}}, and activates them. It
+# changes nothing else, and is safe to run again.
+#
+# Run it in PowerShell opened as administrator:
+#   irm {{.Base}}/activate.ps1 | iex
+
+& {
+    $ErrorActionPreference = 'Stop'
+
+    $kmsHost = '{{.Host}}'
+{{- if .TellPort}}
+    $kmsPort = [uint32]{{.Port}}
+{{- end}}
+
+    # The application IDs Windows, and Office 2013 and later, ask with.
+    $windows = '55c92734-d682-4d71-983e-d6ec3f16059f'
+    $office = '0ff1ce15-a989-479d-af46-f275c6370663'
+
+    # The products Activate activates, by SKU ID: each one's name, and the
+    # public client key (GVLK) that turns it into one that asks a KMS server.
+    $products = @{
+{{- range .Products}}
+        '{{.SKUID}}' = @('{{.Name}}', '{{.Key}}')
+{{- end}}
+    }
+
+    $me = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+    if (-not $me.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Write-Host 'Open PowerShell as administrator, and run this again.' -ForegroundColor Red
+        return
+    }
+
+    # Say writes a line of the report: a product, and what came of it, which
+    # lines up after a name as long as Office's (a longer one pushes it along).
+    # Connect › One command shows these lines as they come out.
+    function Say([string]$name, [string]$result) {
+        $color = 'Yellow'
+        if ($result -eq 'activated') { $color = 'Green' }
+        elseif ($result -like 'not activated*') { $color = 'Red' }
+        Write-Host ('{0,-35} ' -f $name) -NoNewline
+        Write-Host $result -ForegroundColor $color
+    }
+
+    # Keyed is the licences of an application that carry a key: the products
+    # installed.
+    function Keyed([string]$app) {
+        @(Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='$app' AND PartialProductKey IS NOT NULL")
+    }
+
+    # Activated activates a product, and reads back whether it took.
+    function Activated($product) {
+        try {
+            Invoke-CimMethod -InputObject $product -MethodName Activate | Out-Null
+        } catch {
+            return "not activated: $($_.Exception.Message)"
+        }
+        $now = Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ID='$($product.ID)'"
+        if ($now.LicenseStatus -eq 1) { return 'activated' }
+        return "not activated: its licence status is $($now.LicenseStatus)"
+    }
+
+    Write-Host 'Activate at {{.Address}}'
+    $service = Get-CimInstance -ClassName SoftwareLicensingService
+    Invoke-CimMethod -InputObject $service -MethodName SetKeyManagementServiceMachine -Arguments @{ MachineName = $kmsHost } | Out-Null
+{{- if .TellPort}}
+    Invoke-CimMethod -InputObject $service -MethodName SetKeyManagementServicePort -Arguments @{ PortNumber = $kmsPort } | Out-Null
+{{- else}}
+    # A machine told no port asks on 1688. Any port it was told before is
+    # cleared, as slmgr /ckms does, so that it asks there too.
+    Invoke-CimMethod -InputObject $service -MethodName ClearKeyManagementServicePort | Out-Null
+{{- end}}
+
+    # Windows. Whatever key an edition was installed with, it carries the KMS
+    # client licence of its own edition too, and that licence's SKU ID names
+    # the key to give it.
+    $current = Keyed $windows | Select-Object -First 1
+    if ($current) {
+        $client = Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ApplicationID='$windows' AND LicenseFamily='$($current.LicenseFamily)'" |
+            Where-Object { $_.Description -like '*VOLUME_KMSCLIENT*' } | Select-Object -First 1
+        $known = $null
+        if ($client) { $known = $products[$client.ID.ToLower()] }
+        if (-not $known) {
+            Say $current.Name 'left alone: no KMS server activates this edition'
+        } else {
+            if ($current.ID -ne $client.ID) {
+                Invoke-CimMethod -InputObject $service -MethodName InstallProductKey -Arguments @{ ProductKey = $known[1] } | Out-Null
+                Invoke-CimMethod -InputObject $service -MethodName RefreshLicenseStatus | Out-Null
+            }
+            $product = Get-CimInstance -ClassName SoftwareLicensingProduct -Filter "ID='$($client.ID)'"
+            Say $known[0] (Activated $product)
+        }
+    }
+
+    # Office, Visio and Project. A volume edition installs with its client key
+    # already, so each is only pointed here and activated. Microsoft 365 and
+    # Office bought in a shop activate with Microsoft, and are left alone.
+    foreach ($product in Keyed $office) {
+        $known = $products[$product.ID.ToLower()]
+        $name = $product.Name
+        if ($known) { $name = $known[0] }
+        if ($product.Description -notlike '*VOLUME_KMSCLIENT*') {
+            Say $name 'left alone: it activates with Microsoft'
+            continue
+        }
+        Say $name (Activated $product)
+    }
+
+    Write-Host 'Done. Each renews every {{.RenewalDays}} days.'
+}

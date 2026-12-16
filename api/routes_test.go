@@ -14,8 +14,6 @@ package api_test
 
 import (
 	"context"
-	"io"
-	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -24,39 +22,52 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	"github.com/goactivate/activate/api"
-	"github.com/goactivate/activate/config"
-	"github.com/goactivate/activate/migrations"
-	"github.com/goactivate/activate/testsupport"
+	"github.com/goactivate/activate/build"
 )
 
 func newRouter(t *testing.T) *gin.Engine {
 	t.Helper()
-	gin.SetMode(gin.TestMode)
-
-	log := slog.New(slog.NewTextHandler(io.Discard, nil))
-	d := api.Deps{
-		Config: config.Load(),
-		Log:    log,
-	}
-	gdb := testsupport.OpenDB(t)
-	if err := migrations.Run(gdb); err != nil {
-		t.Fatalf("migrate: %v", err)
-	}
-	d.DB = gdb
-
-	r := gin.New()
-	api.RegisterAPI(r, d)
-	api.RegisterFallback(r, d)
-	return r
+	return newStack(t).engine
 }
 
 // TestRouteTable asserts the complete set of routes. A new endpoint needs a
 // line here, which is the point: adding a route is a decision someone should
-// see in review, including which tier it was registered on.
+// see in review, including which tier it was registered on. Every route under
+// /api/v1 is on the version's one tier (api/v1/routes.go).
 func TestRouteTable(t *testing.T) {
 	want := []string{
+		"DELETE /api/v1/machines/:name",
+		"GET /activate.ps1",
+		"GET /api/v1/connect/dns",
+		"GET /api/v1/data",
+		"GET /api/v1/data/backup",
+		"GET /api/v1/events",
+		"GET /api/v1/machines",
+		"GET /api/v1/machines.csv",
+		"GET /api/v1/machines/:name",
+		"GET /api/v1/overview",
+		"GET /api/v1/products",
+		"GET /api/v1/requests",
+		"GET /api/v1/requests.csv",
+		"GET /api/v1/requests/:id",
+		"GET /api/v1/requests/counts",
+		"GET /api/v1/server",
+		"GET /api/v1/settings",
 		"GET /health",
+		"POST /api/v1/data/start-over",
+		"POST /api/v1/machines/forget",
+		"POST /api/v1/server/retry",
+		"POST /api/v1/server/self-test",
+		"POST /api/v1/settings/identity",
+		"PUT /api/v1/machines/:name/note",
+		"PUT /api/v1/settings/data",
+		"PUT /api/v1/settings/server",
+	}
+	// The interface's own files at the root are routes only in a binary built
+	// with the interface (api/ui), and the Go tests run with it and without.
+	if build.HasSPA() {
+		want = append(want, "GET /favicon.ico", "GET /robots.txt")
+		sort.Strings(want)
 	}
 
 	var got []string
@@ -80,8 +91,11 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+// An API path that is not one answers as the API does. A path outside the API
+// is the web interface's, which answers it with its page when it is compiled
+// in (api/ui tests that), so this asks under /api/ to hold either way.
 func TestUnknownPathIsAJSON404(t *testing.T) {
-	rec := do(newRouter(t), http.MethodGet, "/nope", "")
+	rec := do(newRouter(t), http.MethodGet, "/api/v1/nope", "")
 	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `"code":"not_found"`) {
 		t.Fatalf("unknown path must 404 as JSON, got %d %s", rec.Code, rec.Body)
 	}

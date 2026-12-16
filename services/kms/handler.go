@@ -172,13 +172,15 @@ func (h *Handler) buildResponse(req *wire.Request, c *call) *wire.Response {
 	}
 }
 
-// clientCount decides how many active clients to claim.
+// ClientCount is how many active clients are claimed to a client that needs
+// required, when Settings › Server sets configured: zero for always enough.
 //
 // Windows only activates when the reported count meets the product's threshold,
 // and treats a count in the lower band as suspicious. Reporting twice the
 // requested minimum is what a healthy real KMS host looks like, so that is the
 // default, and a configured count is kept inside the band a client accepts.
-func (h *Handler) clientCount(required uint32, configured int) uint32 {
+// It is exported for the products page, which says what each product is told.
+func ClientCount(required uint32, configured int) uint32 {
 	minClients := required
 	recommended := minClients * 2
 
@@ -189,14 +191,28 @@ func (h *Handler) clientCount(required uint32, configured int) uint32 {
 
 	switch {
 	case n < minClients:
-		h.log.Warn("the client count set is below what this product needs; reporting one more than it needs",
-			"configured", n, "needed", minClients)
 		return minClients + 1
 	case n > recommended:
 		return recommended
 	default:
 		return n
 	}
+}
+
+// ClientCountFor is ClientCount for a product that needs needed clients, as
+// the catalog counts them.
+func ClientCountFor(needed, configured int) uint32 {
+	return ClientCount(sizes.U32(needed), configured)
+}
+
+// clientCount is ClientCount, saying so in the log when the count set is too
+// low for the product asked for and is raised.
+func (h *Handler) clientCount(required uint32, configured int) uint32 {
+	if configured > 0 && sizes.U32(configured) < required {
+		h.log.Warn("the client count set is below what this product needs; reporting one more than it needs",
+			"configured", configured, "needed", required)
+	}
+	return ClientCount(required, configured)
 }
 
 func (h *Handler) record(ctx context.Context, e Exchange) {

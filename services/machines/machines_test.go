@@ -15,6 +15,7 @@ package machines_test
 import (
 	"bytes"
 	"context"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -302,6 +303,7 @@ func TestListSearchesAndFilters(t *testing.T) {
 		{"by name, any case", machines.ListOptions{Search: "accounts"}, []string{"ACCOUNTS-01", "ACCOUNTS-02"}},
 		{"a LIKE wildcard is text", machines.ListOptions{Search: "ACC%02"}, nil},
 		{"with Office", machines.ListOptions{Show: machines.ShowOffice}, []string{"RECEPTION"}},
+		{"with a product, its SKU ID in any case", machines.ListOptions{Product: strings.ToUpper(windowsPro.String())}, []string{"ACCOUNTS-01", "ACCOUNTS-02"}},
 		{"a page", machines.ListOptions{Limit: 1, Offset: 1}, []string{"ACCOUNTS-02"}},
 	}
 	for _, tc := range tests {
@@ -464,4 +466,22 @@ func TestMeasureAndStartOver(t *testing.T) {
 func isCode(err error, code apierr.Code) bool {
 	e, ok := apierr.As(err)
 	return ok && e.Code == code
+}
+
+func TestBackupIsTheWholeDatabase(t *testing.T) {
+	s, _ := newService(t)
+	write(t, s, windows("DESKTOP-01", windowsPro, noon))
+
+	path, done, err := s.Backup(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.Size() == 0 {
+		t.Fatalf("the backup is %v, %v", info, err)
+	}
+	done()
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Errorf("the backup is still there after done: %v", err)
+	}
 }

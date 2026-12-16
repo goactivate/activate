@@ -208,7 +208,7 @@ func TestSecurityHeadersHSTSIsOptIn(t *testing.T) {
 
 func TestSecurityHeadersCSP(t *testing.T) {
 	r := gin.New()
-	r.Use(middlewares.SecurityHeaders(false))
+	r.Use(middlewares.SecurityHeaders(false, "'sha256-theme'"))
 	r.GET("/x", func(c *gin.Context) { c.Status(http.StatusOK) })
 
 	w := httptest.NewRecorder()
@@ -217,12 +217,18 @@ func TestSecurityHeadersCSP(t *testing.T) {
 	csp := w.Header().Get("Content-Security-Policy")
 	for _, want := range []string{
 		"default-src 'self'",
-		"connect-src 'self'", // stops an injected script exfiltrating the token
+		"script-src 'self' 'sha256-theme'", // the theme script, and no other inline one
+		"connect-src 'self'",               // stops an injected script sending what it reads elsewhere
 		"frame-ancestors 'none'",
 		"object-src 'none'",
 	} {
 		if !strings.Contains(csp, want) {
 			t.Errorf("CSP is missing %q: %s", want, csp)
+		}
+	}
+	for _, directive := range strings.Split(csp, "; ") {
+		if strings.HasPrefix(directive, "script-src") && strings.Contains(directive, "'unsafe-inline'") {
+			t.Errorf("script-src allows any inline script: %s", directive)
 		}
 	}
 }
