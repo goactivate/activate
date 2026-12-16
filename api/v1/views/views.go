@@ -241,3 +241,28 @@ func CountsOf(c machines.Counts) Counts {
 		NewWeek:  c.NewWeek,
 	}
 }
+
+// RequestCounts are the figures the overview and the activity show about
+// requests. Today is the server's today.
+type RequestCounts struct {
+	All          int64 `json:"all"`
+	Windows      int64 `json:"windows"`
+	Office       int64 `json:"office"`
+	Problems     int64 `json:"problems"`
+	Today        int64 `json:"today"`
+	TodayWindows int64 `json:"today_windows"`
+	TodayOffice  int64 `json:"today_office"`
+}
+
+// RequestCountsOf shows c.
+func RequestCountsOf(c machines.RequestCounts) RequestCounts {
+	return RequestCounts{
+		All:          c.All,
+		Windows:      c.Windows,
+		Office:       c.Office,
+		Problems:     c.Problems,
+		Today:        c.Today,
+		TodayWindows: c.TodayWindows,
+		TodayOffice:  c.TodayOffice,
+	}
+}

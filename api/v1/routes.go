@@ -23,6 +23,7 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/goactivate/activate/api/v1/machines"
+	"github.com/goactivate/activate/api/v1/overview"
 	"github.com/goactivate/activate/api/v1/server"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/middlewares"
@@ -39,8 +40,8 @@ type Deps struct {
 	Log    *slog.Logger
 	// Started is when the program started, for the overview's "Up 12 days".
 	Started time.Time
-	// Location is the zone the server keeps its calendar in: what today is.
-	// It is time.Local, which TZ sets.
+	// Location is the zone the server keeps its calendar in: what today is,
+	// and what the days of the chart are. It is time.Local, which TZ sets.
 	Location *time.Location
 
 	KMS      *kms.Server
@@ -62,6 +63,7 @@ func RegisterRoutes(g *gin.RouterGroup, d Deps) {
 
 	zone := zoneName(d.Location)
 	server.RegisterRoutes(open, server.NewHandler(d.KMS, d.Settings, d.Machines, d.SelfTest, d.Config.App.Version, d.Started, zone))
+	overview.RegisterRoutes(open, overview.NewHandler(d.Machines, d.Catalog, d.Location))
 	machines.RegisterRoutes(open, machines.NewHandler(d.Machines, d.Catalog, d.Location))
 }
 

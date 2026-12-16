@@ -38,6 +38,7 @@ func TestRouteTable(t *testing.T) {
 		"GET /api/v1/machines",
 		"GET /api/v1/machines.csv",
 		"GET /api/v1/machines/:name",
+		"GET /api/v1/overview",
 		"GET /api/v1/server",
 		"GET /health",
 		"POST /api/v1/machines/forget",

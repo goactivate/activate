@@ -19,6 +19,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -233,3 +234,10 @@ func officeAsks(name string, at time.Time) kms.Exchange {
 	e.HWID = nil
 	return e
 }
+
+// knock is a connection to the KMS port that was not a KMS request.
+func knock(address string, at time.Time) kms.Exchange {
+	return kms.Exchange{At: at, RemoteIP: address, Problem: kms.ProblemNotKMS}
+}
+
+func contains(s, sub string) bool { return strings.Contains(s, sub) }
