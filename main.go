@@ -37,6 +37,7 @@ import (
 
 	"github.com/goactivate/activate/api"
 	"github.com/goactivate/activate/api/metrics"
+	"github.com/goactivate/activate/api/ui"
 	v1 "github.com/goactivate/activate/api/v1"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/initializers"
@@ -343,7 +344,7 @@ func newEngine(cfg config.Config, log *slog.Logger, reg *metrics.Registry) *gin.
 		middlewares.RequestID(log),
 		reg.Middleware(),
 		middlewares.Recovery(),
-		middlewares.SecurityHeaders(cfg.Server.HSTSEnabled),
+		middlewares.SecurityHeaders(cfg.Server.HSTSEnabled, ui.ScriptHashes()...),
 		middlewares.SkipPaths(middlewares.RequestLogger(), "/health", "/metrics"),
 	)
 

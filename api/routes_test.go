@@ -21,6 +21,8 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+
+	"github.com/goactivate/activate/build"
 )
 
 func newRouter(t *testing.T) *gin.Engine {
@@ -61,6 +63,12 @@ func TestRouteTable(t *testing.T) {
 		"PUT /api/v1/settings/data",
 		"PUT /api/v1/settings/server",
 	}
+	// The interface's own files at the root are routes only in a binary built
+	// with the interface (api/ui), and the Go tests run with it and without.
+	if build.HasSPA() {
+		want = append(want, "GET /favicon.ico", "GET /robots.txt")
+		sort.Strings(want)
+	}
 
 	var got []string
 	for _, r := range newRouter(t).Routes() {
@@ -83,8 +91,11 @@ func TestHealth(t *testing.T) {
 	}
 }
 
+// An API path that is not one answers as the API does. A path outside the API
+// is the web interface's, which answers it with its page when it is compiled
+// in (api/ui tests that), so this asks under /api/ to hold either way.
 func TestUnknownPathIsAJSON404(t *testing.T) {
-	rec := do(newRouter(t), http.MethodGet, "/nope", "")
+	rec := do(newRouter(t), http.MethodGet, "/api/v1/nope", "")
 	if rec.Code != http.StatusNotFound || !strings.Contains(rec.Body.String(), `"code":"not_found"`) {
 		t.Fatalf("unknown path must 404 as JSON, got %d %s", rec.Code, rec.Body)
 	}
