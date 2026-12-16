@@ -1,0 +1,341 @@
+// SPDX-License-Identifier: Apache-2.0
+// The chrome every page is drawn in: one bar across the top, with the listener's state at its right (layout B of the
+// drawings), the page under it, and the bare page the system's own pages are drawn on.
+
+.ac-app {
+  min-height: 100vh;
+  background: var(--ac-bg);
+  color: var(--ac-fg);
+}
+
+// ---- the brand: the mark (an ultraviolet tile holding a key whose bow is a power symbol) and the name
+.ac-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--ac-fg);
+  font-weight: 600;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  &:hover {
+    color: var(--ac-fg);
+    text-decoration: none;
+  }
+  svg {
+    display: block;
+    width: 28px;
+    height: 28px;
+    flex: none;
+  }
+}
+
+.ac-dot {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--ac-muted);
+  &.ok {
+    background: var(--ac-ok);
+    box-shadow: 0 0 0 3px var(--ac-ok-bg);
+  }
+  &.warn {
+    background: var(--ac-warn);
+    box-shadow: 0 0 0 3px var(--ac-warn-bg);
+  }
+  &.danger {
+    background: var(--ac-danger);
+    box-shadow: 0 0 0 3px var(--ac-danger-bg);
+  }
+}
+
+// ---- the bar across the top
+.ac-bar {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 60px;
+  padding: 0 1.5rem;
+  border-bottom: 1px solid var(--ac-border);
+  background: var(--ac-surface);
+}
+.ac-bar-nav {
+  display: flex;
+  align-self: stretch;
+  gap: 0.25rem;
+  min-width: 0;
+}
+.ac-bar-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.75rem;
+  color: var(--ac-muted);
+  font-weight: 500;
+  white-space: nowrap;
+  text-decoration: none;
+  &:hover {
+    color: var(--ac-fg);
+    text-decoration: none;
+  }
+  &[aria-current="page"] {
+    color: var(--ac-fg);
+    font-weight: 600;
+    &::after {
+      content: "";
+      position: absolute;
+      left: 0.75rem;
+      right: 0.75rem;
+      bottom: -1px;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--ac-accent);
+    }
+  }
+}
+.ac-bar-end {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-left: auto;
+}
+.ac-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.75rem 0.3rem 0.65rem;
+  border: 1px solid var(--ac-border);
+  border-radius: 999px;
+  background: var(--ac-bg);
+  color: var(--ac-muted);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  code {
+    color: var(--ac-fg);
+    font-size: 0.8125rem;
+  }
+}
+.ac-bar-ic {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--ac-muted);
+  &:hover {
+    background: var(--ac-hover);
+    color: var(--ac-fg);
+  }
+  &[aria-current="page"] {
+    background: var(--ac-accent-wash);
+    color: var(--ac-accent);
+  }
+  .bi {
+    font-size: 1.1rem;
+  }
+}
+// Below a laptop's width the links move to a row of their own under the bar, which scrolls sideways if it must.
+@include media-breakpoint-down(lg) {
+  .ac-bar {
+    flex-wrap: wrap;
+    gap: 0 1rem;
+    padding: 0 1rem;
+  }
+  .ac-bar > .ac-brand {
+    min-height: 56px;
+  }
+  .ac-bar-nav {
+    order: 3;
+    flex: 0 0 calc(100% + 2rem);
+    margin: 0 -1rem;
+    padding: 0 0.25rem;
+    min-height: 46px;
+    overflow-x: auto;
+    border-top: 1px solid var(--ac-border);
+    scrollbar-width: none;
+  }
+}
+@include media-breakpoint-down(md) {
+  .ac-pill .ac-pill-addr {
+    display: none;
+  }
+}
+
+// A count beside a place in the bar, such as the machines that need a look: amber when it asks for attention.
+.ac-count {
+  flex: none;
+  min-width: 1.5rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--ac-subtle);
+  color: var(--ac-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  &.warn {
+    background: var(--ac-warn-bg);
+    color: var(--ac-warn);
+  }
+  &.danger {
+    background: var(--ac-danger-bg);
+    color: var(--ac-danger);
+  }
+}
+
+// ---- the page inside the chrome
+.ac-content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 1.75rem 2rem 3rem;
+}
+@include media-breakpoint-down(lg) {
+  .ac-content {
+    padding: 1.5rem 1.5rem 2.5rem;
+  }
+}
+@include media-breakpoint-down(md) {
+  .ac-content {
+    padding: 1.125rem 1rem 2rem;
+  }
+}
+.ac-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+  h1 {
+    margin: 0;
+    font-size: 1.625rem;
+    letter-spacing: -0.015em;
+  }
+  .breadcrumb {
+    margin-bottom: 0.35rem;
+    font-size: 0.8125rem;
+  }
+}
+.ac-sub {
+  margin: 0.3rem 0 0;
+  color: var(--ac-muted);
+}
+.ac-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+@include media-breakpoint-down(md) {
+  .ac-head h1 {
+    font-size: 1.375rem;
+  }
+}
+
+// ---- a page with no chrome: the system's own pages
+.ac-bare {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+  background: var(--ac-bg);
+}
+.ac-bare-card {
+  width: 100%;
+  max-width: 460px;
+  text-align: center;
+  .ac-brand {
+    margin-bottom: 2rem;
+  }
+}
+.ac-big-code {
+  margin: 0 0 0.25rem;
+  color: var(--ac-accent);
+  font-family: $font-family-monospace;
+  font-size: 3.5rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+// ---- what floats over a page: a window, a side panel and a toast. Bootstrap draws them; these are the drawings' looks.
+// The page behind is dimmed in the ink of the palette, not in black.
+.modal-backdrop,
+.offcanvas-backdrop {
+  --#{$prefix}backdrop-bg: #16141f;
+  --#{$prefix}backdrop-opacity: 0.5;
+}
+.modal-content {
+  box-shadow: var(--ac-float);
+}
+@include media-breakpoint-up(sm) {
+  .modal-dialog {
+    margin-top: 5rem;
+  }
+}
+.offcanvas.ac-panel {
+  --#{$prefix}offcanvas-width: min(460px, 100%);
+  --#{$prefix}offcanvas-bg: var(--ac-surface);
+  --#{$prefix}offcanvas-border-color: var(--ac-border);
+  box-shadow: var(--ac-float);
+}
+.ac-panel-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1.125rem 1.25rem 0.75rem;
+  h2 {
+    margin: 0;
+    font-size: 1.1875rem;
+  }
+  .btn-close {
+    margin-left: auto;
+  }
+}
+.ac-panel-body {
+  flex: 1;
+  padding: 0.25rem 1.25rem 1.25rem;
+  overflow-y: auto;
+}
+.ac-toasts {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1090;
+  display: grid;
+  gap: 0.5rem;
+  .toast {
+    box-shadow: var(--ac-float);
+  }
+}
+@include media-breakpoint-down(md) {
+  .ac-toasts {
+    left: 1rem;
+    right: 1rem;
+    bottom: 1rem;
+    .toast {
+      width: 100%;
+    }
+  }
+}
+
+// ---- the skip link, the first thing a keyboard reaches, and the page it leads to
+.ac-skip:focus {
+  position: fixed;
+  top: 0.5rem;
+  left: 0.5rem;
+  z-index: 1100;
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--ac-border);
+  border-radius: 0.5rem;
+  background: var(--ac-surface);
+}
+// The router moves the focus to the page for a screen reader and a keyboard, not for the eye.
+main:focus {
+  outline: none;
+}

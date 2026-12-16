@@ -1,0 +1,10 @@
+// SPDX-License-Identifier: Apache-2.0
+// The interface's styles, in the order they build on each other: Bootstrap compiled with Activate's variables, then the
+// fonts and icons, the palette as custom properties, and then what the drawings add to Bootstrap: the shell a page is
+// drawn in, and the parts the pages share.
+@import "bootstrap";
+@import "fonts";
+@import "icons";
+@import "brand";
+@import "shell";
+@import "parts";

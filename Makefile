@@ -81,9 +81,22 @@ lint: ## Run golangci-lint
 		echo ">> golangci-lint is not installed: https://golangci-lint.run/welcome/install/"; exit 1; }
 	GOTOOLCHAIN=$(GO_TOOLCHAIN) golangci-lint run
 
+# The interface's packages, installed again whenever the lockfile changes. The
+# frontend checks need them, and a checkout that has never run npm ci would
+# otherwise fail with "eslint: command not found", which says nothing useful.
+frontend/node_modules: frontend/package-lock.json
+	cd frontend && npm ci
+	@touch $@
+
+.PHONY: typecheck
+typecheck: frontend/node_modules ## Check the web interface: lint, format, licence lines, types, the layout of src/, and its tests
+	cd frontend && npm run lint && npm run format:check && npm run license && npm run typecheck && npm run structure && npm test
+
+# The interface's packages are left out: some carry Go files of their own, which
+# frontend/go.mod keeps the go command away from but find does not.
 .PHONY: fmt
 fmt: ## Format Go sources
-	gofmt -w -s $$(find . -name '*.go' -not -path './build/spa/*')
+	gofmt -w -s $$(find . -name '*.go' -not -path './build/spa/*' -not -path './frontend/node_modules/*')
 
 .PHONY: vet
 vet: ## Run go vet
@@ -94,11 +107,13 @@ tidy: ## Tidy go.mod and fail if it was not already tidy
 	go mod tidy
 	git diff --exit-code -- go.mod go.sum
 
-# Only the first three lines are checked, which is what the header's copyright
-# line occupies. Cheap, and enough to catch a file added without one.
+# Only the first three lines are checked, which is where the header's first line
+# is. Cheap, and enough to catch a file added without one. The interface's
+# packages are left out, as in fmt; the interface's own files are checked by
+# its own licence check, under make typecheck.
 .PHONY: check-license
 check-license: ## Fail if any Go file is missing the licence header
-	@missing=$$(for f in $$(find . -name '*.go' -not -path './build/spa/*' -not -path './.gocache/*'); do \
+	@missing=$$(for f in $$(find . -name '*.go' -not -path './build/spa/*' -not -path './.gocache/*' -not -path './frontend/node_modules/*'); do \
 		awk 'NR<=3' $$f | grep -Eq '(Licensed under the Apache License|generated|GENERATED)' || echo $$f; \
 	done); \
 	if [ -n "$$missing" ]; then echo ">> missing licence header:"; echo "$$missing"; exit 1; fi
@@ -120,7 +135,7 @@ check-changelog: ## Fail if CHANGELOG.md has no release heading for VERSION
 	@echo ">> CHANGELOG.md describes $$(cat VERSION)"
 
 .PHONY: check
-check: fmt vet tidy check-license lint cover-check ## Everything CI runs, locally
+check: fmt vet tidy check-license lint cover-check typecheck ## Everything CI runs, locally
 
 .PHONY: docker-build
 docker-build: ## Build the container image
