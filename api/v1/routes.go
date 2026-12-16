@@ -23,6 +23,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/goactivate/activate/api/v1/connect"
 	"github.com/goactivate/activate/api/v1/data"
 	"github.com/goactivate/activate/api/v1/events"
 	"github.com/goactivate/activate/api/v1/machines"
@@ -33,6 +34,7 @@ import (
 	"github.com/goactivate/activate/api/v1/settings"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/middlewares"
+	connectservice "github.com/goactivate/activate/services/connect"
 	eventsservice "github.com/goactivate/activate/services/events"
 	"github.com/goactivate/activate/services/kms"
 	machinesservice "github.com/goactivate/activate/services/machines"
@@ -59,6 +61,7 @@ type Deps struct {
 	Machines *machinesservice.Service
 	Catalog  *productsservice.Catalog
 	SelfTest *selftest.Tester
+	Connect  *connectservice.Service
 	Events   *eventsservice.Broker
 }
 
@@ -79,6 +82,7 @@ func RegisterRoutes(g *gin.RouterGroup, d Deps) {
 	machines.RegisterRoutes(open, machines.NewHandler(d.Machines, d.Catalog, d.Location))
 	requests.RegisterRoutes(open, requests.NewHandler(d.Machines, d.Settings, d.Catalog, d.Location))
 	products.RegisterRoutes(open, products.NewHandler(d.Catalog, d.Machines, d.Settings))
+	connect.RegisterRoutes(open, connect.NewHandler(d.Connect, d.Settings))
 	settings.RegisterRoutes(open, settings.NewHandler(d.Settings, environment(d.Config, zone)))
 	data.RegisterRoutes(open, data.NewHandler(d.Machines, d.Config.Database.Name, d.Location))
 }

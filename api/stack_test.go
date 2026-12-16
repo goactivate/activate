@@ -17,6 +17,7 @@ import (
 	"context"
 	"encoding/json"
 	"log/slog"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -30,6 +31,7 @@ import (
 	v1 "github.com/goactivate/activate/api/v1"
 	"github.com/goactivate/activate/config"
 	"github.com/goactivate/activate/migrations"
+	"github.com/goactivate/activate/services/connect"
 	"github.com/goactivate/activate/services/events"
 	"github.com/goactivate/activate/services/kms"
 	"github.com/goactivate/activate/services/machines"
@@ -58,6 +60,7 @@ type stack struct {
 	settings *settings.Service
 	kms      *kms.Server
 	broker   *events.Broker
+	resolver *resolver
 	stopping chan struct{}
 }
 
@@ -110,6 +113,7 @@ func newStackOn(t *testing.T, kmsAddr string) *stack {
 		settings: set,
 		kms:      kmsServer,
 		broker:   broker,
+		resolver: &resolver{},
 		stopping: make(chan struct{}),
 	}
 	deps := api.Deps{
@@ -127,6 +131,7 @@ func newStackOn(t *testing.T, kmsAddr string) *stack {
 			Machines: ms,
 			Catalog:  catalog,
 			SelfTest: selftest.New(productDB, kmsServer.Status),
+			Connect:  connect.New(s.resolver),
 			Events:   broker,
 		},
 	}
@@ -247,6 +252,24 @@ func officeAsks(name string, at time.Time) kms.Exchange {
 // knock is a connection to the KMS port that was not a KMS request.
 func knock(address string, at time.Time) kms.Exchange {
 	return kms.Exchange{At: at, RemoteIP: address, Problem: kms.ProblemNotKMS}
+}
+
+// resolver answers DNS lookups for the tests: records under one name, or a
+// failure.
+type resolver struct {
+	name    string
+	records []*net.SRV
+	err     error
+}
+
+func (r *resolver) LookupSRV(_ context.Context, service, proto, name string) (string, []*net.SRV, error) {
+	if r.err != nil {
+		return "", nil, r.err
+	}
+	if service != "vlmcs" || proto != "tcp" || name != r.name {
+		return "", nil, &net.DNSError{Err: "no such host", Name: name, IsNotFound: true}
+	}
+	return "_vlmcs._tcp." + name + ".", r.records, nil
 }
 
 func contains(s, sub string) bool { return strings.Contains(s, sub) }

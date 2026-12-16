@@ -42,6 +42,7 @@ import (
 	"github.com/goactivate/activate/initializers"
 	"github.com/goactivate/activate/middlewares"
 	"github.com/goactivate/activate/migrations"
+	"github.com/goactivate/activate/services/connect"
 	"github.com/goactivate/activate/services/events"
 	"github.com/goactivate/activate/services/kms"
 	"github.com/goactivate/activate/services/machines"
@@ -292,6 +293,7 @@ func runContext(ctx context.Context) error {
 			Machines: machinesService,
 			Catalog:  catalog,
 			SelfTest: selftest.New(productDB, kmsServer.Status),
+			Connect:  connect.New(nil),
 			Events:   broker,
 		},
 	}

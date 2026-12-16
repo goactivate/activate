@@ -13,6 +13,8 @@
 package api_test
 
 import (
+	"errors"
+	"net"
 	"net/http"
 	"testing"
 	"time"
@@ -73,6 +75,52 @@ func TestProducts(t *testing.T) {
 	s.get("/api/v1/products?q=W269N", &found)
 	if found.Items[0].Reported != 30 {
 		t.Errorf("reported = %d, want the 30 set", found.Items[0].Reported)
+	}
+}
+
+func TestConnectDNS(t *testing.T) {
+	s := newStack(t)
+	type check struct {
+		Domain  string `json:"domain"`
+		Name    string `json:"name"`
+		Found   bool   `json:"found"`
+		Leads   bool   `json:"leads"`
+		Problem string `json:"problem"`
+		Records []struct {
+			Target   string `json:"target"`
+			Port     uint16 `json:"port"`
+			Activate bool   `json:"activate"`
+		} `json:"records"`
+	}
+
+	var got check
+	s.get("/api/v1/connect/dns", &got)
+	if got.Domain != "" || got.Name != "" || got.Found {
+		t.Errorf("with no domain set = %+v, want nothing looked up", got)
+	}
+
+	if w := s.call(http.MethodPut, "/api/v1/settings/server", serverForm(func(f map[string]any) {
+		f["address"] = "kms.corp.lan"
+		f["domain"] = "corp.lan"
+	})); w.Code != http.StatusOK {
+		t.Fatalf("save = %d %s", w.Code, w.Body)
+	}
+	s.get("/api/v1/connect/dns", &got)
+	if got.Domain != "corp.lan" || got.Name != "_vlmcs._tcp.corp.lan" || got.Found || got.Problem != "" {
+		t.Errorf("no record = %+v", got)
+	}
+
+	s.resolver.name = "corp.lan"
+	s.resolver.records = []*net.SRV{{Target: "old-kms.corp.lan.", Port: 1688}, {Target: "kms.corp.lan.", Port: 1688}}
+	s.get("/api/v1/connect/dns", &got)
+	if !got.Found || !got.Leads || len(got.Records) != 2 || got.Records[0].Activate || !got.Records[1].Activate {
+		t.Errorf("a record = %+v", got)
+	}
+
+	s.resolver.err = errors.New("i/o timeout")
+	s.get("/api/v1/connect/dns", &got)
+	if got.Found || got.Problem == "" {
+		t.Errorf("a DNS server that does not answer = %+v", got)
 	}
 }
 
