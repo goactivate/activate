@@ -244,3 +244,5 @@ func knock(address string, at time.Time) kms.Exchange {
 }
 
 func contains(s, sub string) bool { return strings.Contains(s, sub) }
+
+func newRecorder() *httptest.ResponseRecorder { return httptest.NewRecorder() }

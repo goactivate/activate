@@ -17,6 +17,7 @@ import (
 	"encoding/csv"
 	"fmt"
 	"io"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -115,6 +116,34 @@ func (s *Service) DeleteAll(ctx context.Context) error {
 	s.log.Warn("every machine and request deleted")
 	s.changed(events.KindChanged)
 	return nil
+}
+
+// Backup writes a copy of the whole database, settings and identity included,
+// to a file of its own, and returns where it is and what removes it again. The
+// copy is consistent as of one moment, and is taken while machines are being
+// answered (see db.Backup).
+//
+// The file is made in the system's temporary directory, which exists in the
+// container image for SQLite's own temporary files, and is removed by done
+// once it has been sent.
+func (s *Service) Backup(ctx context.Context) (path string, done func(), err error) {
+	f, err := os.CreateTemp("", "activate-backup-*.db")
+	if err != nil {
+		return "", nil, fmt.Errorf("make a file for the backup: %w", err)
+	}
+	path = f.Name()
+	done = func() { _ = os.Remove(path) }
+	// SQLite writes the copy into a file that is empty, so this one is closed
+	// as it was made, and left for it.
+	if err := f.Close(); err != nil {
+		done()
+		return "", nil, fmt.Errorf("make a file for the backup: %w", err)
+	}
+	if err := db.Backup(ctx, s.db, path); err != nil {
+		done()
+		return "", nil, err
+	}
+	return path, done, nil
 }
 
 // Size is what the database holds.

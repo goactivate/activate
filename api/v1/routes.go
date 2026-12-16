@@ -23,6 +23,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
+	"github.com/goactivate/activate/api/v1/data"
 	"github.com/goactivate/activate/api/v1/machines"
 	"github.com/goactivate/activate/api/v1/overview"
 	"github.com/goactivate/activate/api/v1/products"
@@ -72,6 +73,7 @@ func RegisterRoutes(g *gin.RouterGroup, d Deps) {
 	requests.RegisterRoutes(open, requests.NewHandler(d.Machines, d.Settings, d.Catalog, d.Location))
 	products.RegisterRoutes(open, products.NewHandler(d.Catalog, d.Machines, d.Settings))
 	settings.RegisterRoutes(open, settings.NewHandler(d.Settings, environment(d.Config, zone)))
+	data.RegisterRoutes(open, data.NewHandler(d.Machines, d.Config.Database.Name, d.Location))
 }
 
 // zoneName is the IANA name of loc, for the pages to show times in the zone

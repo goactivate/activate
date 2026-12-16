@@ -35,6 +35,8 @@ func newRouter(t *testing.T) *gin.Engine {
 func TestRouteTable(t *testing.T) {
 	want := []string{
 		"DELETE /api/v1/machines/:name",
+		"GET /api/v1/data",
+		"GET /api/v1/data/backup",
 		"GET /api/v1/machines",
 		"GET /api/v1/machines.csv",
 		"GET /api/v1/machines/:name",
@@ -47,6 +49,7 @@ func TestRouteTable(t *testing.T) {
 		"GET /api/v1/server",
 		"GET /api/v1/settings",
 		"GET /health",
+		"POST /api/v1/data/start-over",
 		"POST /api/v1/machines/forget",
 		"POST /api/v1/server/retry",
 		"POST /api/v1/server/self-test",
