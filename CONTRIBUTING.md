@@ -41,17 +41,37 @@ kept as written.
 
 ## Building
 
+Building needs Go and Node (the version in `frontend/.nvmrc`).
+
 ```bash
-make build          # the binary (SPA first, when there is one)
-make run            # run from source
-make check          # everything CI runs: fmt, vet, tidy, licence headers, lint, coverage floor
+make build          # the web interface, then the binary that embeds it
+make run            # run from source, building the web interface first
+make check          # everything CI runs but e2e: fmt, vet, tidy, licence headers, lint, coverage floor, the web interface's checks
 ```
 
 ## Testing
 
-`make test` runs the suite, which needs nothing installed. Every test that
+`make test` runs the Go suite, which needs nothing installed. Every test that
 touches the database gets its own SQLite file in a temporary directory, so no
 test can see another's data and nothing has to be started first.
+
+`make typecheck` runs the web interface's checks and its unit tests (Vitest).
+`make e2e` builds the binary and runs the web interface in Chromium and
+Firefox against it (Playwright). Those tests start their own servers on
+127.0.0.1 and give them machines by asking over the KMS port, with
+`activate ask`, as Windows does.
+
+## The web interface
+
+It is Vue 3 with TypeScript, in `frontend/`, styled with Bootstrap built from
+Sass, and built by Vite into `build/spa`, which `build/embed.go` embeds.
+`frontend/scripts/check-structure.mjs` says where each kind of file belongs,
+and `make typecheck` fails when one is elsewhere. Components carry no
+`<style>`: styles live in `frontend/src/styles/`.
+
+A space between two elements on separate lines does not survive the template
+compiler, which drops whitespace that holds a line break. Where a space must
+show, write it as `{{ " " }}`.
 
 ## Adding a route
 

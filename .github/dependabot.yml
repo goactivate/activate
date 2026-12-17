@@ -50,6 +50,36 @@ updates:
     commit-message:
       prefix: ci
 
+  - package-ecosystem: npm
+    directory: /frontend
+    target-branch: develop
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: America/New_York
+    open-pull-requests-limit: 10
+    groups:
+      npm-minor-patch:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    # A shorter buffer than Go's: 3 days for a release, 7 for a new major. A
+    # hijacked npm package is usually caught and pulled within hours.
+    cooldown:
+      default-days: 3
+      semver-major-days: 7
+    ignore:
+      # Held back (README, "Held back"): typescript-eslint supports TypeScript
+      # below 6.1 only.
+      - dependency-name: typescript
+        versions: [">= 6.1"]
+      # Held back (README, "Held back"): Sass 2 cannot compile Bootstrap 5.3,
+      # whose colour functions it no longer has.
+      - dependency-name: sass
+        versions: [">= 2"]
+    commit-message:
+      prefix: deps
+
   # Base images: no cooldown, on purpose. A re-pushed alpine or node tag is
   # usually a security rebuild, and a cooldown would delay exactly the updates
   # most worth having quickly.
