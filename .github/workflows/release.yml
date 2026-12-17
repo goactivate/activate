@@ -7,9 +7,9 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  # tag.yml starts this on the tag it pushes, because a tag pushed with the
-  # default token starts no workflow. Run by hand on a tag, it publishes that
-  # tag again.
+  # tag.yml starts this on the tag it pushes, having checked that GitHub will,
+  # because a tag pushed with the default token starts no workflow. Run by hand
+  # on a tag, it publishes that tag again.
   workflow_dispatch:
 
 permissions: {}

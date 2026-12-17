@@ -76,6 +76,26 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         run: make check-changelog
 
+      # A pushed tag can be neither moved nor deleted, so check first that
+      # GitHub will start the two workflows that publish it. GitHub starts by
+      # hand only a workflow it has registered and nobody has turned off, and a
+      # file can sit on the default branch without being registered.
+      - name: Check GitHub will start the release
+        if: steps.check.outputs.exists == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for workflow in release.yml container-description.yml; do
+            if ! state="$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${workflow}" --jq .state)"; then
+              echo "::error::GitHub has not registered ${workflow}, so it cannot start it. Merge a change to that file into the default branch, then run this again."
+              exit 1
+            fi
+            if [ "$state" != active ]; then
+              echo "::error::${workflow} is ${state}. Turn it on, then run this again."
+              exit 1
+            fi
+          done
+
       # The tag is annotated but not signed, and made in the name of the token
       # that pushes it, so nobody's identity is written into this file.
       - name: Create and push the tag
