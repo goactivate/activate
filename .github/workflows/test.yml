@@ -41,7 +41,7 @@ jobs:
 
       - name: gofmt
         run: |
-          unformatted="$(find . -name '*.go' -not -path './build/spa/*' -exec gofmt -l -s {} +)"
+          unformatted="$(find . -name '*.go' -not -path './build/spa/*' -not -path './frontend/node_modules/*' -exec gofmt -l -s {} +)"
           if [ -n "$unformatted" ]; then
             echo "::error::these files are not gofmt'd:"
             echo "$unformatted"
@@ -86,6 +86,54 @@ jobs:
           persist-credentials: false
       - run: make check-changelog
 
+  # The web interface's gate: everything but the end-to-end tests, which need
+  # the binary and have a job of their own.
+  typecheck:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The Node line comes from frontend/.nvmrc, which package.json's engines
+      # and the Dockerfile's base image follow too.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci
+        working-directory: frontend
+
+      - run: npm run lint
+        working-directory: frontend
+
+      - run: npm run format:check
+        working-directory: frontend
+
+      - run: npm run license
+        working-directory: frontend
+
+      - name: Audit what ships (any severity), and everything (high and above)
+        working-directory: frontend
+        run: npm audit --omit=dev && npm audit --audit-level=high
+
+      - name: Drift from the latest versions, as a warning
+        working-directory: frontend
+        run: npm outdated || echo "::warning::Some frontend packages are behind their latest release"
+
+      - run: npm test
+        working-directory: frontend
+
+      # Type-checks and checks the layout of src/ before it builds.
+      - run: npm run build
+        working-directory: frontend
+
   # Rulesets match a required check by this name, so it stays as it is: a
   # renamed check never reports, and a pull request waiting on it waits
   # forever. Each test opens its own SQLite file, so there is nothing to start
@@ -126,20 +174,88 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
 
+      # The Node line comes from frontend/.nvmrc, which package.json's engines
+      # and the Dockerfile's base image follow too.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
 
-      - name: Build the binary
-        run: make build-bin
+      # This is the job that proves the embed works. Everywhere else the Go
+      # suite runs without a built interface, which is a supported state, so a
+      # broken //go:embed would pass every other job as "no interface, as
+      # expected".
+      - name: Build the binary with the interface in it
+        run: make build
 
       - name: Smoke test the built binary
         run: |
           ./build/bin/activate --version
-          ADDR=127.0.0.1:8080 DB_NAME=/tmp/smoke.db ./build/bin/activate &
+          ADDR=127.0.0.1:8080 KMS_ADDR=127.0.0.1:1688 DB_NAME=/tmp/smoke.db ./build/bin/activate &
           for _ in $(seq 1 30); do
             curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1 && break
             sleep 1
           done
           body="$(curl -fsS http://127.0.0.1:8080/health)"
           echo "$body"
+          # Any page the interface has is its index.html, which mounts the app.
+          curl -fsS http://127.0.0.1:8080/machines | grep -q '<div id="app">' || {
+            echo "::error::the built binary serves no web interface"; exit 1; }
+
+  # The binary, with the interface built into it, in Chromium and Firefox:
+  # what the unit tests cannot say, which is that the built pages load, route
+  # and talk to the server that serves them. The tests start that server
+  # themselves on 127.0.0.1, with SQLite in a temporary folder, and seed it as
+  # machines do, over the KMS port, so the job needs no services and no
+  # secrets.
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: ${{ env.GO_VERSION }}
+
+      # The Node line comes from frontend/.nvmrc, which package.json's engines
+      # and the Dockerfile's base image follow too.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # The steps of make e2e, taken apart: the browsers can only be installed
+      # once npm ci has put Playwright in place, and before the tests run.
+      - name: Build the binary with the interface in it
+        run: make build
+
+      # Playwright's own builds, at the versions the installed Playwright was
+      # made for, with the system libraries they need.
+      - name: Install Chromium and Firefox
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium firefox
+
+      - name: End-to-end tests
+        working-directory: frontend
+        run: npm run e2e
+
+      # A failure on a runner can rarely be made again locally; the trace is
+      # what the browser saw. It holds only the throwaway database's contents.
+      - name: Keep what the browsers saw of a failure
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-traces
+          path: frontend/test-results/
+          retention-days: 7
 
   image:
     name: Container image
