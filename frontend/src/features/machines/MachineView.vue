@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { RouterLink, useRoute, useRouter } from "vue-router";
 
 import { isRefusal } from "@/api/http";
 import BaseCard from "@/components/BaseCard.vue";
@@ -130,6 +130,7 @@ function forgotten(): void {
       <BaseCard head="Requests">
         <template #tools>
           <span class="small text-body-secondary">the last 30 days</span>
+          <RouterLink :to="{ name: 'activity', query: { q: m.name } }">All activity</RouterLink>
         </template>
         <MachineHistory v-if="m.history.length" :requests="m.history" />
         <p v-else class="text-body-secondary mb-0">None in the last 30 days.</p>

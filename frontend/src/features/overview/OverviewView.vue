@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { computed, ref } from "vue";
+import { RouterLink } from "vue-router";
 
 import BaseCard from "@/components/BaseCard.vue";
 import PageHead from "@/components/PageHead.vue";
@@ -9,12 +10,14 @@ import { useLoad } from "@/composables/useLoad";
 import { useTime } from "@/composables/useTime";
 import { getOverview } from "@/features/overview/api";
 import DailyChart from "@/features/overview/components/DailyChart.vue";
+import LatestRequests from "@/features/overview/components/LatestRequests.vue";
 import ListenBand from "@/features/overview/components/ListenBand.vue";
+import NeedsALook from "@/features/overview/components/NeedsALook.vue";
 import OverviewFigures from "@/features/overview/components/OverviewFigures.vue";
 import SelfTestModal from "@/features/overview/components/SelfTestModal.vue";
 import { useServerStore } from "@/stores/server";
 
-// Seeing at a glance that the server is answering, and how busy it is.
+// Seeing at a glance that the server is answering, how busy it is, and what needs a look.
 const server = useServerStore();
 const { longDay, today } = useTime();
 const overview = useLoad(getOverview, { page: true });
@@ -59,6 +62,24 @@ const down = computed(() => status.value !== null && !status.value.answering);
       <p class="small text-body-secondary mb-2">The last 30 days</p>
       <DailyChart :days="overview.data.value.days" :today="today" />
     </BaseCard>
+    <div class="row g-3 mt-0">
+      <div class="col-lg-5">
+        <BaseCard head="Needs a look" class="h-100">
+          <NeedsALook
+            :counts="overview.data.value.counts"
+            :clock-off="overview.data.value.clock_off"
+            :knocks="overview.data.value.knocks"
+          />
+        </BaseCard>
+      </div>
+      <div class="col-lg-7">
+        <BaseCard head="Latest requests" flush class="h-100">
+          <template #tools><RouterLink :to="{ name: 'activity' }">All activity</RouterLink></template>
+          <LatestRequests v-if="overview.data.value.latest.length" :requests="overview.data.value.latest" />
+          <p v-else class="card-body text-body-secondary mb-0">No KMS request yet.</p>
+        </BaseCard>
+      </div>
+    </div>
   </template>
 
   <SelfTestModal v-model:open="testing" />

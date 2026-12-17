@@ -2,6 +2,9 @@
 import type { RouteRecordRaw } from "vue-router";
 
 // Every page is imported where its route is, as a function, so its code is fetched when it is first visited.
+//
+// What opens over a list (a request over the activity) is a route of its own under the list's, so that it has an
+// address to share and Back closes it. The list's page draws it in its own RouterView.
 export const routes: RouteRecordRaw[] = [
   {
     path: "/",
@@ -20,6 +23,20 @@ export const routes: RouteRecordRaw[] = [
     name: "machine",
     component: () => import("@/features/machines/MachineView.vue"),
     meta: { title: "Machine", nav: "machines" },
+  },
+  {
+    path: "/activity",
+    component: () => import("@/features/activity/ActivityView.vue"),
+    meta: { title: "Activity", nav: "activity" },
+    children: [
+      { path: "", name: "activity", component: { render: () => null } },
+      {
+        path: ":id(\\d+)",
+        name: "request",
+        component: () => import("@/features/activity/RequestView.vue"),
+        meta: { title: "Request" },
+      },
+    ],
   },
   {
     path: "/:pathMatch(.*)*",
