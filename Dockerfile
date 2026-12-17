@@ -1,9 +1,28 @@
 # Multi-stage build producing a single static binary on an empty base image.
 #
+# The COPY --from=ui in the api stage must come BEFORE go build. //go:embed
+# resolves at compile time, so getting that order wrong produces an image that
+# builds cleanly and serves the API with no web interface.
+#
 # Base images are pinned by digest, not tag. A tag is a moving pointer, so
 # a tag alone makes builds unreproducible and leaves nothing to audit if an
 # upstream image is ever compromised. The tag is kept beside the digest so it is
 # readable, and .github/dependabot.yml raises PRs to refresh it.
+
+# ---- build the web interface ----------------------------------------------
+# The Node line follows frontend/.nvmrc.
+FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS ui
+
+WORKDIR /src/frontend
+
+# Manifests first, so the dependency layer caches independently of source
+# changes: editing a .vue file should not trigger a reinstall.
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+
+COPY frontend/ ./
+# Vite writes to ../build/spa, so this builds into /src/build/spa.
+RUN npm run build
 
 # ---- build the Go binary ---------------------------------------------------
 FROM golang:1.27.5-alpine@sha256:5f45016684b61f62471a0fb44e9f5db16a4583df2cd2897c8e601123415c124d AS api
@@ -14,6 +33,9 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
+
+# The handoff. Must precede go build.
+COPY --from=ui /src/build/spa ./build/spa
 
 ARG VERSION=dev
 # CGO_ENABLED=0 produces a fully static binary, which is what makes the empty

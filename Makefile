@@ -40,15 +40,31 @@ help: ## Show this help
 	@grep -hE '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) \
 		| awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
+.PHONY: ui
+ui: ## Build the web interface into build/spa
+	cd frontend && npm ci && npm run build
+
+.PHONY: ui-dev
+ui-dev: ## Run the Vite dev server (it passes /api and /health to the Go server)
+	cd frontend && npm run dev
+
+# build depends on ui, and that order is the whole point of the target.
+# //go:embed resolves at compile time, so a binary built before the interface
+# compiles cleanly and serves the interface as it was at the last build, which
+# on a clean checkout is no interface at all.
 .PHONY: build
-build: build-bin ## Build the binary
+build: ui build-bin ## Build the web interface, then the binary that embeds it
 
 .PHONY: build-bin
-build-bin: ## Build the binary without rebuilding the SPA
+build-bin: ## Build the binary without rebuilding the web interface
 	CGO_ENABLED=0 go build -trimpath -ldflags "$(LDFLAGS)" -o build/bin/$(BINARY) .
 
 .PHONY: run
-run: ## Run the server from source
+run: ui ## Run the server from source, building the web interface first
+	go run -ldflags "$(LDFLAGS)" .
+
+.PHONY: run-bin
+run-bin: ## Run the server from source without rebuilding the web interface
 	go run -ldflags "$(LDFLAGS)" .
 
 # Every test that touches the database gets its own SQLite file in a temporary
@@ -141,6 +157,9 @@ check: fmt vet tidy check-license lint cover-check typecheck ## Everything CI ru
 docker-build: ## Build the container image
 	docker build --build-arg VERSION=$(VERSION) -t $(DOCKER_IMAGE):$(VERSION) .
 
+# The built interface goes too, but not the .gitkeep that keeps its directory
+# in git: build/embed.go needs the directory to exist to compile.
 .PHONY: clean
 clean: ## Remove build artefacts
 	rm -rf build/bin dist stage coverage.out
+	find build/spa -mindepth 1 ! -name .gitkeep -delete 2>/dev/null || true

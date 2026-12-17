@@ -7,8 +7,15 @@
 build/bin
 dist
 stage
-node_modules
 vendor
+# The web interface's packages are installed in their own stage, for the
+# platform the image is for; a copy from this machine would replace them with
+# packages built for another.
+**/node_modules
+# The web interface is built in its own stage too, and anything already in
+# build/spa would be embedded beside it.
+build/spa/*
+!build/spa/.gitkeep
 *.db
 *.db-shm
 *.db-wal
