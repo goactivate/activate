@@ -2,8 +2,9 @@
 # Pushes the README to the Docker Hub repository page on every release, so the
 # image's description matches the released code rather than develop. It runs on
 # the tag because the Docker Hub credentials live in the `release` environment,
-# which only a v* tag can reach. tag.yml starts it on the tag it pushes, since a
-# tag pushed with the default token starts no workflow.
+# which only a v* tag can reach. tag.yml starts it on the tag it pushes, having
+# checked that GitHub will, since a tag pushed with the default token starts no
+# workflow.
 name: Container Description
 
 on:

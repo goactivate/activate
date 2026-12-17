@@ -1,4 +1,8 @@
 ---
+# Keeps the open issues to ones someone still has: an issue nobody has commented
+# on for 120 days is warned, and closed 21 days later, unless a label such as
+# security or feature exempts it. A pull request is closed 90 days after someone
+# labels it "merge conflict".
 name: Stale Check
 
 on:
