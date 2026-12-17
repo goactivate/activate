@@ -10,6 +10,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { nav: "overview" },
   },
   {
+    path: "/machines",
+    name: "machines",
+    component: () => import("@/features/machines/MachinesView.vue"),
+    meta: { title: "Machines", nav: "machines" },
+  },
+  {
+    path: "/machines/:name",
+    name: "machine",
+    component: () => import("@/features/machines/MachineView.vue"),
+    meta: { title: "Machine", nav: "machines" },
+  },
+  {
     path: "/:pathMatch(.*)*",
     name: "not-found",
     component: () => import("@/views/NotFoundView.vue"),

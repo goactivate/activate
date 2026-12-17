@@ -8,6 +8,7 @@ import ThemeMenu from "@/components/ThemeMenu.vue";
 import { useCurrentInView } from "@/composables/useCurrentInView";
 import { useReach } from "@/composables/useReach";
 import { useServerStore } from "@/stores/server";
+import { num } from "@/utils/numbers";
 
 // The bar across the top of every page: the mark, the places, and at its right whether Activate is answering machines
 // and on what address, and the colour mode. Below a laptop's width the places move to a row of their own under it,
@@ -15,7 +16,11 @@ import { useServerStore } from "@/stores/server";
 const route = useRoute();
 const server = useServerStore();
 
-const links = computed(() => [{ nav: "overview", label: "Overview", to: { name: "overview" } }]);
+const look = computed(() => server.status?.counts.look ?? 0);
+const links = computed(() => [
+  { nav: "overview", label: "Overview", to: { name: "overview" } },
+  { nav: "machines", label: "Machines", to: { name: "machines" }, count: look.value, why: "need a look" },
+]);
 
 const nav = ref<HTMLElement | null>(null);
 useCurrentInView(nav);
@@ -40,6 +45,9 @@ const down = computed(() => server.status !== null && !server.status.answering);
           @click="navigate"
         >
           {{ link.label }}
+          <span v-if="link.count" class="ac-count warn" :title="`${num(link.count)} ${link.why}`">
+            {{ num(link.count) }}<span class="visually-hidden">{{ " " }}{{ link.why }}</span>
+          </span>
         </a>
       </RouterLink>
     </nav>

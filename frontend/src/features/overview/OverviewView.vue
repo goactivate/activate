@@ -10,6 +10,7 @@ import { useTime } from "@/composables/useTime";
 import { getOverview } from "@/features/overview/api";
 import DailyChart from "@/features/overview/components/DailyChart.vue";
 import ListenBand from "@/features/overview/components/ListenBand.vue";
+import OverviewFigures from "@/features/overview/components/OverviewFigures.vue";
 import SelfTestModal from "@/features/overview/components/SelfTestModal.vue";
 import { useServerStore } from "@/stores/server";
 
@@ -47,6 +48,12 @@ const down = computed(() => status.value !== null && !status.value.answering);
   <template v-if="overview.data.value">
     <BaseCard>
       <ListenBand @test="testing = true" />
+      <hr class="my-3" />
+      <OverviewFigures
+        :counts="overview.data.value.counts"
+        :requests="overview.data.value.requests"
+        :newest="overview.data.value.newest"
+      />
       <hr class="my-3" />
       <h2 class="h6 fw-semibold mb-1">Requests a day</h2>
       <p class="small text-body-secondary mb-2">The last 30 days</p>

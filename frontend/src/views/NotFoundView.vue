@@ -21,6 +21,7 @@ const route = useRoute();
     <EmptyState icon="bi-signpost-split" title="Where to?">
       <template #actions>
         <RouterLink :to="{ name: 'overview' }" class="btn btn-primary">Overview</RouterLink>
+        <RouterLink :to="{ name: 'machines' }" class="btn btn-outline-secondary">Machines</RouterLink>
       </template>
     </EmptyState>
   </BaseCard>
