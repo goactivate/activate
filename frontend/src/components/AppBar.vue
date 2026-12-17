@@ -21,6 +21,7 @@ const links = computed(() => [
   { nav: "overview", label: "Overview", to: { name: "overview" } },
   { nav: "machines", label: "Machines", to: { name: "machines" }, count: look.value, why: "need a look" },
   { nav: "activity", label: "Activity", to: { name: "activity" } },
+  { nav: "products", label: "Products", to: { name: "products" } },
 ]);
 
 const nav = ref<HTMLElement | null>(null);

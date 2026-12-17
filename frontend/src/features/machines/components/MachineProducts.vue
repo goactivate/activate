@@ -1,5 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
+import { RouterLink } from "vue-router";
+
 import type { MachineProduct } from "@/api/types";
 import ProductName from "@/components/ProductName.vue";
 import StatusBadge from "@/components/StatusBadge.vue";
@@ -17,7 +19,10 @@ const { date, dateTime, shortDate } = useTime();
     <div v-for="p in products" :key="p.sku_id" class="ac-product">
       <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
         <h3 class="h6 m-0">
-          <ProductName :name="p.name" :family="p.family" />
+          <RouterLink v-if="p.known" :to="{ name: 'product', params: { sku: p.sku_id } }"
+            ><ProductName :name="p.name" :family="p.family"
+          /></RouterLink>
+          <ProductName v-else :name="p.name" :family="p.family" />
         </h3>
         <StatusBadge :status="p.requests === 1 ? 'activated' : 'renewed'" />
       </div>

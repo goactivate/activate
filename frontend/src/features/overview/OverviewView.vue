@@ -10,6 +10,7 @@ import { useLoad } from "@/composables/useLoad";
 import { useTime } from "@/composables/useTime";
 import { getOverview } from "@/features/overview/api";
 import DailyChart from "@/features/overview/components/DailyChart.vue";
+import InUseList from "@/features/overview/components/InUseList.vue";
 import LatestRequests from "@/features/overview/components/LatestRequests.vue";
 import ListenBand from "@/features/overview/components/ListenBand.vue";
 import NeedsALook from "@/features/overview/components/NeedsALook.vue";
@@ -79,6 +80,15 @@ const down = computed(() => status.value !== null && !status.value.answering);
           <p v-else class="card-body text-body-secondary mb-0">No KMS request yet.</p>
         </BaseCard>
       </div>
+    </div>
+    <div v-if="overview.data.value.in_use.length" class="mt-3">
+      <BaseCard head="Products in use">
+        <template #tools>
+          <span class="small text-body-secondary">machines with each</span>
+          <RouterLink :to="{ name: 'products' }">All products</RouterLink>
+        </template>
+        <InUseList :products="overview.data.value.in_use" />
+      </BaseCard>
     </div>
   </template>
 

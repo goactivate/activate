@@ -18,22 +18,28 @@ import { useServerStore } from "@/stores/server";
 import { plural } from "@/utils/numbers";
 
 // Every machine that has asked this server for activation, with what it runs and when it last asked. The filter is in
-// the address (?show=look&q=sales&sort=name&page=2), so a list can be shared and gone back to as it was.
+// the address (?show=look&q=sales&sort=name&page=2), so a list can be shared and gone back to as it was. A product's
+// "have it" leads here with ?product=, the machines that have that product.
 const LIMIT = 15;
 
 const server = useServerStore();
 const show = useQueryParam("show");
 const q = useQueryParam("q");
 const sort = useQueryParam("sort");
+const product = useQueryParam("product");
 const page = useQueryPage();
 
-const filter = computed(() => ({ show: show.value, q: q.value, sort: sort.value }));
+const filter = computed(() => ({ show: show.value, q: q.value, sort: sort.value, product: product.value }));
 const list = useLoad(() => listMachines(filter.value, LIMIT, (page.value - 1) * LIMIT), { page: true });
 void list.load();
 watch([filter, page], () => void list.load());
 useLive(list.load);
 
 const counts = computed(() => server.status?.counts);
+// The product the list is narrowed to, named as its machines name it.
+const productName = computed(
+  () => list.data.value?.items[0]?.products.find((p) => p.sku_id === product.value)?.name ?? "",
+);
 const choices = computed(() => [
   { key: "", words: "All", count: counts.value?.machines },
   { key: "office", words: "With Office", count: counts.value?.office },
@@ -89,6 +95,13 @@ const sorts = [
         <option v-for="s in sorts" :key="s.key" :value="s.key">{{ s.words }}</option>
       </select>
     </div>
+  </div>
+
+  <div v-if="product" class="d-flex flex-wrap align-items-center gap-2 mb-3 small">
+    <span class="text-body-secondary"
+      >Only those with <b class="text-body">{{ productName || "one product" }}</b></span
+    >
+    <button type="button" class="btn btn-sm btn-link p-0" @click="product = ''">Show every machine</button>
   </div>
 
   <div v-if="list.error.value && !server.lost" class="alert alert-danger" role="alert">{{ list.error.value }}</div>
