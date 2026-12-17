@@ -13,6 +13,12 @@
 /vendor/
 node_modules/
 
+# What the web interface's end-to-end tests leave behind: the last run's
+# results, and the report of a failed run.
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/blob-report/
+
 # The binary, anchored so it cannot match a directory or file of the same name
 # anywhere else in the tree.
 /activate

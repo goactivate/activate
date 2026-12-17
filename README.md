@@ -5,9 +5,15 @@ a KMS activation server for Windows and Office volume licences, with its web int
 [![Test](https://github.com/goactivate/activate/actions/workflows/test.yml/badge.svg?branch=develop)](https://github.com/goactivate/activate/actions/workflows/test.yml)
 [![Docker Pulls](https://img.shields.io/docker/pulls/goactivate/activate)](https://hub.docker.com/r/goactivate/activate)
 
-One static binary.
-It keeps its state in a single SQLite file, so it needs no configuration and
-nothing else installed.
+One static binary. Machines ask it for activation on port 1688, and people
+use its web interface on port 8080: the machines it has activated, each
+request they made, the products and keys it knows, and how to point a machine
+at it. It keeps its state in a single SQLite file, so it needs no
+configuration and nothing else installed.
+
+The web interface has no sign-in. Anyone who can reach port 8080 can change
+what Activate tells machines and forget the ones it knows, so run it on a
+network you trust.
 
 ## Install
 
@@ -24,7 +30,19 @@ Download an archive for your platform from the
 and run `./activate`. Each archive includes a hardened systemd unit and an
 annotated `.env.example`.
 
-Then open <http://localhost:8080/health>.
+Then open <http://localhost:8080>, and follow **Connect** to point a machine at
+it.
+
+## The web interface
+
+| Page | What it is for |
+|---|---|
+| Overview | Whether Activate is answering and where, today's requests, and what needs a look: a machine whose clock is off, machines gone quiet, connections that were not KMS |
+| Machines | Every machine that has asked, with its products, when it was last seen and when its activation runs out. A note on each, and forgetting the ones that are gone |
+| Activity | Every request, as it comes in, and what Activate answered |
+| Products | Every Windows and Office edition Activate activates, with its public client key |
+| Connect | One PowerShell command that activates a machine, the same by hand, the DNS record that lets machines find Activate themselves, and what each activation error means |
+| Settings | The address machines are told, the identity Activate gives, what it tells machines, how long it keeps requests, and backups |
 
 ## Asking it as a machine does
 
@@ -68,17 +86,44 @@ directory. [`.env.example`](.env.example) lists every variable with its default.
 
 | Path | Purpose |
 |---|---|
+| `/` | The web interface |
+| `/api/v1/…` | The JSON API the web interface is built on |
+| `/activate.ps1` | The script Connect's one command runs, filled in with this server's address |
 | `/health` | Health check (no credential, never cached) |
 | `/metrics` | Prometheus metrics |
 
 ## Development
 
+Building needs Go and Node (the version in `frontend/.nvmrc`). The web
+interface is Vue, in `frontend/`, and is built into `build/spa`, which the
+binary embeds.
+
 ```bash
-make build      # build the binary
-make run        # run from source
-make test       # tests; need nothing installed
-make check      # everything CI runs
+make build      # the web interface, then the binary that embeds it
+make run        # run from source, building the web interface first
+make test       # the Go tests; need nothing installed
+make typecheck  # the web interface's checks and unit tests
+make e2e        # the web interface in Chromium and Firefox, against the built binary
+make check      # everything CI runs but make e2e
 ```
+
+To work on the web interface, run the Go server (`make run-bin`) and, beside
+it, `make ui-dev`: Vite's development server on <http://127.0.0.1:18081>, which
+passes the API through to the Go server on port 8080. `ACTIVATE_DEV_API` points
+it at another, such as `http://127.0.0.1:8081`.
+
+The end-to-end tests need Playwright's browsers, once:
+`cd frontend && npx playwright install chromium firefox`.
+
+### Held back
+
+Two packages are kept below their latest version, and Dependabot is told to
+leave them there:
+
+| Package | Held at | Why |
+|---|---|---|
+| `typescript` | `~6.0` | typescript-eslint supports TypeScript below 6.1 only |
+| `sass` | `^1` | Sass 2 cannot compile Bootstrap 5.3, whose colour functions it no longer has |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the branching model, commit rules
 and release process.

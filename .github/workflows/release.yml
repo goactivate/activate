@@ -68,6 +68,19 @@ jobs:
         with:
           go-version: ${{ env.GO_VERSION }}
 
+      # The Node line comes from frontend/.nvmrc, which package.json's engines
+      # and the Dockerfile's base image follow too.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Every binary embeds the web interface, so it is built once, before any
+      # of them: //go:embed takes it as it is when go build runs.
+      - name: Build the web interface
+        run: make ui
+
       - name: Cross-compile
         env:
           VERSION: ${{ github.ref_name }}
