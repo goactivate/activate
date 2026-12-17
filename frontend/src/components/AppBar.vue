@@ -10,9 +10,9 @@ import { useReach } from "@/composables/useReach";
 import { useServerStore } from "@/stores/server";
 import { num } from "@/utils/numbers";
 
-// The bar across the top of every page: the mark, the places, and at its right whether Activate is answering machines
-// and on what address, the colour mode and Settings. Below a laptop's width the places move to a row of their own under
-// it, which scrolls sideways if it must.
+// The bar across the top of every page: the mark, the five places, and at its right whether Activate is answering
+// machines and on what address, the colour mode and Settings. Below a laptop's width the places move to a row of their
+// own under it, which scrolls sideways if it must.
 const route = useRoute();
 const server = useServerStore();
 
@@ -22,12 +22,13 @@ const links = computed(() => [
   { nav: "machines", label: "Machines", to: { name: "machines" }, count: look.value, why: "need a look" },
   { nav: "activity", label: "Activity", to: { name: "activity" } },
   { nav: "products", label: "Products", to: { name: "products" } },
+  { nav: "connect", label: "Connect", to: { name: "connect" } },
 ]);
 
 const nav = ref<HTMLElement | null>(null);
 useCurrentInView(nav);
 
-// The address machines reach Activate by.
+// The address machines reach Activate by, as the commands on Connect write it.
 const { address } = useReach();
 const down = computed(() => server.status !== null && !server.status.answering);
 </script>

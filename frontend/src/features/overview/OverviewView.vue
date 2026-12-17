@@ -4,9 +4,12 @@ import { computed, ref } from "vue";
 import { RouterLink } from "vue-router";
 
 import BaseCard from "@/components/BaseCard.vue";
+import CommandBox from "@/components/CommandBox.vue";
+import EmptyState from "@/components/EmptyState.vue";
 import PageHead from "@/components/PageHead.vue";
 import { useLive } from "@/composables/useLive";
 import { useLoad } from "@/composables/useLoad";
+import { useReach } from "@/composables/useReach";
 import { useTime } from "@/composables/useTime";
 import { getOverview } from "@/features/overview/api";
 import DailyChart from "@/features/overview/components/DailyChart.vue";
@@ -18,9 +21,11 @@ import OverviewFigures from "@/features/overview/components/OverviewFigures.vue"
 import SelfTestModal from "@/features/overview/components/SelfTestModal.vue";
 import { useServerStore } from "@/stores/server";
 
-// Seeing at a glance that the server is answering, how busy it is, and what needs a look.
+// Seeing at a glance that the server is answering, how busy it is, and what needs a look. Before any machine has asked,
+// it says how to connect one instead.
 const server = useServerStore();
 const { longDay, today } = useTime();
+const { script } = useReach();
 const overview = useLoad(getOverview, { page: true });
 void overview.load();
 useLive(overview.load);
@@ -28,6 +33,10 @@ useLive(overview.load);
 const testing = ref(false);
 const status = computed(() => server.status);
 const down = computed(() => status.value !== null && !status.value.answering);
+const first = computed(() => {
+  const o = overview.data.value;
+  return o !== null && o.counts.machines === 0 && o.requests.all === 0;
+});
 </script>
 
 <template>
@@ -49,7 +58,30 @@ const down = computed(() => status.value !== null && !status.value.answering);
     {{ overview.error.value }}
   </div>
 
-  <template v-if="overview.data.value">
+  <template v-if="overview.data.value && first">
+    <BaseCard><ListenBand first @test="testing = true" /></BaseCard>
+    <div class="card mt-3">
+      <EmptyState icon="bi-plug" title="No machine has asked yet">
+        Point a machine at this server, and it shows up here the moment it activates.
+        <template #actions>
+          <RouterLink :to="{ name: 'connect' }" class="btn btn-primary d-inline-flex align-items-center gap-2"
+            ><i class="bi bi-plug" aria-hidden="true"></i>Connect a machine</RouterLink
+          >
+        </template>
+        <template #after>
+          <div class="w-100 mt-4 text-start ac-empty-more">
+            <CommandBox
+              :lines="[`irm ${script} | iex`]"
+              icon="bi-terminal"
+              label="On a Windows machine, in PowerShell as administrator"
+            />
+          </div>
+        </template>
+      </EmptyState>
+    </div>
+  </template>
+
+  <template v-else-if="overview.data.value">
     <BaseCard>
       <ListenBand @test="testing = true" />
       <hr class="my-3" />

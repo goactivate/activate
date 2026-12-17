@@ -22,6 +22,7 @@ const route = useRoute();
       <template #actions>
         <RouterLink :to="{ name: 'overview' }" class="btn btn-primary">Overview</RouterLink>
         <RouterLink :to="{ name: 'machines' }" class="btn btn-outline-secondary">Machines</RouterLink>
+        <RouterLink :to="{ name: 'connect' }" class="btn btn-outline-secondary">Connect a machine</RouterLink>
       </template>
     </EmptyState>
   </BaseCard>

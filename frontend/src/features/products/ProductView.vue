@@ -93,6 +93,9 @@ function closed(): void {
         :lines="[`slmgr /ipk ${p.key}`, `slmgr /skms {${address}}`, 'slmgr /ato']"
         label="In a command prompt as administrator"
       />
+      <p class="small text-body-secondary mt-2 mb-0">
+        Or run the <RouterLink :to="{ name: 'connect' }">one command</RouterLink>, which picks the key itself.
+      </p>
     </template>
   </BasePanel>
 </template>

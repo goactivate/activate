@@ -1,6 +1,7 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { RouterLink } from "vue-router";
 
 import type { Machine } from "@/api/types";
 import BasePager from "@/components/BasePager.vue";
@@ -143,6 +144,11 @@ const sorts = [
     </EmptyState>
     <EmptyState v-else icon="bi-pc-display" title="No machine has asked yet">
       Point a machine at this server, and it shows up here the moment it activates.
+      <template #actions>
+        <RouterLink :to="{ name: 'connect' }" class="btn btn-primary d-inline-flex align-items-center gap-2"
+          ><i class="bi bi-plug" aria-hidden="true"></i>Connect a machine</RouterLink
+        >
+      </template>
     </EmptyState>
   </div>
 

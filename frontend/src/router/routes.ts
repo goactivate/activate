@@ -53,6 +53,26 @@ export const routes: RouteRecordRaw[] = [
     ],
   },
   {
+    path: "/connect",
+    component: () => import("@/features/connect/ConnectView.vue"),
+    meta: { title: "Connect a machine", nav: "connect" },
+    children: [
+      { path: "", name: "connect", component: () => import("@/features/connect/ConnectScriptView.vue") },
+      {
+        path: "windows",
+        name: "connect-windows",
+        component: () => import("@/features/connect/ConnectWindowsView.vue"),
+      },
+      { path: "office", name: "connect-office", component: () => import("@/features/connect/ConnectOfficeView.vue") },
+      { path: "dns", name: "connect-dns", component: () => import("@/features/connect/ConnectDnsView.vue") },
+      {
+        path: "trouble",
+        name: "connect-trouble",
+        component: () => import("@/features/connect/ConnectTroubleView.vue"),
+      },
+    ],
+  },
+  {
     path: "/settings",
     component: () => import("@/features/settings/SettingsView.vue"),
     meta: { title: "Settings", nav: "settings" },
