@@ -53,6 +53,15 @@ export const routes: RouteRecordRaw[] = [
     ],
   },
   {
+    path: "/settings",
+    component: () => import("@/features/settings/SettingsView.vue"),
+    meta: { title: "Settings", nav: "settings" },
+    children: [
+      { path: "", name: "settings", component: () => import("@/features/settings/ServerSettingsView.vue") },
+      { path: "data", name: "settings-data", component: () => import("@/features/settings/DataSettingsView.vue") },
+    ],
+  },
+  {
     path: "/:pathMatch(.*)*",
     name: "not-found",
     component: () => import("@/views/NotFoundView.vue"),

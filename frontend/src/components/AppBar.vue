@@ -11,8 +11,8 @@ import { useServerStore } from "@/stores/server";
 import { num } from "@/utils/numbers";
 
 // The bar across the top of every page: the mark, the places, and at its right whether Activate is answering machines
-// and on what address, and the colour mode. Below a laptop's width the places move to a row of their own under it,
-// which scrolls sideways if it must.
+// and on what address, the colour mode and Settings. Below a laptop's width the places move to a row of their own under
+// it, which scrolls sideways if it must.
 const route = useRoute();
 const server = useServerStore();
 
@@ -62,6 +62,18 @@ const down = computed(() => server.status !== null && !server.status.answering);
         <code class="ac-pill-addr">{{ address }}</code>
       </span>
       <ThemeMenu />
+      <RouterLink v-slot="{ href, navigate }" :to="{ name: 'settings' }" custom>
+        <a
+          :href="href"
+          class="ac-bar-ic"
+          aria-label="Settings"
+          title="Settings"
+          :aria-current="route.meta.nav === 'settings' ? 'page' : undefined"
+          @click="navigate"
+        >
+          <i class="bi bi-gear" aria-hidden="true"></i>
+        </a>
+      </RouterLink>
     </div>
   </header>
 </template>

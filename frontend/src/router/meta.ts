@@ -10,7 +10,7 @@ declare module "vue-router" {
     // such as which machine, says it itself (usePageTitle), and this is what the tab says until it does.
     title?: string;
     // Which of the bar's places the page is under, which the bar marks as where you are.
-    nav?: "overview" | "machines" | "activity" | "products";
+    nav?: "overview" | "machines" | "activity" | "products" | "settings";
   }
 }
 
