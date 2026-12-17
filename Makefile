@@ -108,6 +108,12 @@ frontend/node_modules: frontend/package-lock.json
 typecheck: frontend/node_modules ## Check the web interface: lint, format, licence lines, types, the layout of src/, and its tests
 	cd frontend && npm run lint && npm run format:check && npm run license && npm run typecheck && npm run structure && npm test
 
+# The end-to-end tests run the built binary, so they test the interface as it is
+# embedded and served, not as Vite's dev server serves it.
+.PHONY: e2e
+e2e: build ## Run the web interface's end-to-end tests in Chromium and Firefox against the built binary
+	cd frontend && npm run e2e
+
 # The interface's packages are left out: some carry Go files of their own, which
 # frontend/go.mod keeps the go command away from but find does not.
 .PHONY: fmt
@@ -151,7 +157,7 @@ check-changelog: ## Fail if CHANGELOG.md has no release heading for VERSION
 	@echo ">> CHANGELOG.md describes $$(cat VERSION)"
 
 .PHONY: check
-check: fmt vet tidy check-license lint cover-check typecheck ## Everything CI runs, locally
+check: fmt vet tidy check-license lint cover-check typecheck ## Everything CI runs, locally (e2e aside: make e2e)
 
 .PHONY: docker-build
 docker-build: ## Build the container image

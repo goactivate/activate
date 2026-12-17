@@ -16,6 +16,9 @@ vendor
 # build/spa would be embedded beside it.
 build/spa/*
 !build/spa/.gitkeep
+frontend/test-results
+frontend/playwright-report
+frontend/blob-report
 *.db
 *.db-shm
 *.db-wal

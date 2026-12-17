@@ -11,10 +11,11 @@
     "structure": "node scripts/check-structure.mjs",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
-    "format": "prettier --write \"src/**/*.{ts,vue,scss}\" \"scripts/*.mjs\" \"*.ts\"",
-    "format:check": "prettier --check \"src/**/*.{ts,vue,scss}\" \"scripts/*.mjs\" \"*.ts\"",
+    "format": "prettier --write \"src/**/*.{ts,vue,scss}\" \"e2e/**/*.ts\" \"scripts/*.mjs\" \"*.ts\"",
+    "format:check": "prettier --check \"src/**/*.{ts,vue,scss}\" \"e2e/**/*.ts\" \"scripts/*.mjs\" \"*.ts\"",
     "test": "vitest run",
     "test:watch": "vitest",
+    "e2e": "playwright test",
     "license": "node scripts/check-license.mjs"
   },
   "engines": {
