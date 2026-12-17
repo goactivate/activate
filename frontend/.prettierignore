@@ -1,0 +1,5 @@
+# The format scripts name what is formatted (src, e2e, scripts and the configs here), but an editor that formats on
+# save asks about whichever file is open. These are written by tools, and are not ours to reformat.
+node_modules/
+playwright-report/
+test-results/

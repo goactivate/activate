@@ -1,0 +1,34 @@
+# The image builds the binary from source in its own stage, so nothing built
+# locally should enter the context.
+.git
+.github
+.idea
+.vscode
+build/bin
+dist
+stage
+vendor
+# The web interface's packages are installed in their own stage, for the
+# platform the image is for; a copy from this machine would replace them with
+# packages built for another.
+**/node_modules
+# The web interface is built in its own stage too, and anything already in
+# build/spa would be embedded beside it.
+build/spa/*
+!build/spa/.gitkeep
+frontend/test-results
+frontend/playwright-report
+frontend/blob-report
+*.db
+*.db-shm
+*.db-wal
+# A database set aside before it was made again is a database too, with real
+# data in it, and so is the development server's data directory.
+*.db.*
+*.db-shm.*
+*.db-wal.*
+data/
+.env
+coverage.out
+cover*.out
+.env.*

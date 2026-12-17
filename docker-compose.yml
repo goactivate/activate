@@ -1,0 +1,29 @@
+# `docker compose up` gives you a working server, as you would actually run it.
+#
+# The database is a SQLite file on the app-data volume, so there is nothing
+# else to start alongside it.
+
+name: activate
+
+services:
+  app:
+    image: goactivate/activate:latest
+    build:
+      context: .
+      args:
+        VERSION: dev
+    restart: unless-stopped
+    ports:
+      - "1688:1688"
+      - "8080:8080"
+    environment:
+      APP_ENV: production
+      LOG_FORMAT: json
+      DB_NAME: /data/activate.db
+      # Behind Docker's userland proxy every client IP is the gateway without this.
+      TRUSTED_PROXIES: 172.16.0.0/12
+    volumes:
+      - app-data:/data
+
+volumes:
+  app-data:

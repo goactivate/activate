@@ -1,0 +1,1053 @@
+// SPDX-License-Identifier: Apache-2.0
+// The few parts Bootstrap has no class for. Each is drawn with Bootstrap's own variables and the palette, so the real
+// interface can take it as it is.
+
+.ac-mono,
+code.ac-mono {
+  font-family: $font-family-monospace;
+  font-size: 0.875em;
+  color: var(--ac-fg);
+  overflow-wrap: anywhere;
+}
+.ac-muted {
+  color: var(--ac-muted);
+}
+.text-nowrap-key {
+  white-space: nowrap;
+}
+
+// ---- a figure that matters, said large: on the Overview's band
+.ac-figures {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+.ac-figure {
+  min-width: 0;
+  .ac-fig-n {
+    display: block;
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .ac-fig-l {
+    display: block;
+    margin-top: 0.2rem;
+    color: var(--ac-muted);
+    font-size: 0.8125rem;
+  }
+  .ac-fig-d {
+    display: block;
+    margin-top: 0.15rem;
+    font-size: 0.8125rem;
+  }
+}
+@include media-breakpoint-down(md) {
+  .ac-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem 1.25rem;
+  }
+  .ac-figure .ac-fig-n {
+    font-size: 1.625rem;
+  }
+}
+
+// ---- the server's state, at the head of the Overview
+.ac-server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  .ac-server-state {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+    font-size: 1.125rem;
+    font-weight: 600;
+    .ac-dot {
+      width: 0.7rem;
+      height: 0.7rem;
+    }
+    code {
+      font-size: 1.0625rem;
+      color: var(--ac-fg);
+    }
+  }
+  .ac-server-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    color: var(--ac-muted);
+    font-size: 0.8125rem;
+  }
+  .btn {
+    margin-left: auto;
+  }
+}
+
+// ---- a product key or an id, with its copy button
+.ac-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  padding: 0.15rem 0.2rem 0.15rem 0.55rem;
+  border: 1px solid var(--ac-border);
+  border-radius: 0.375rem;
+  background: var(--ac-subtle);
+  code {
+    color: var(--ac-fg);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  &.wrap code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+.ac-copy {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 0.3rem;
+  background: none;
+  color: var(--ac-muted);
+  &:hover {
+    background: var(--ac-surface);
+    color: var(--ac-accent);
+  }
+  .bi {
+    font-size: 0.9rem;
+  }
+  &.done {
+    color: var(--ac-ok);
+  }
+}
+
+// ---- a command to run on a machine, with its copy button
+.ac-cmd {
+  position: relative;
+  margin: 0;
+  border: 1px solid var(--ac-border);
+  border-radius: 0.5rem;
+  background: var(--ac-subtle);
+  pre {
+    margin: 0;
+    padding: 0.75rem 3rem 0.75rem 0.9rem;
+    overflow-x: auto;
+    color: var(--ac-fg);
+    font-family: $font-family-monospace;
+    font-size: 0.8125rem;
+    line-height: 1.65;
+    // A long command breaks over lines, so all of it shows; the copy button takes it whole.
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .ac-copy {
+    position: absolute;
+    top: 0.45rem;
+    right: 0.45rem;
+    background: var(--ac-surface);
+    border: 1px solid var(--ac-border);
+  }
+  .ac-cmd-note {
+    color: var(--ac-muted);
+  }
+  .ac-cmd-arg {
+    color: var(--ac-accent);
+    font-weight: 600;
+  }
+}
+.ac-cmd-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.4rem;
+  color: var(--ac-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+// ---- steps of a guide: numbered, the number in a quiet disc, the words beside it
+.ac-steps {
+  display: grid;
+  gap: 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  > li {
+    position: relative;
+    padding-left: 2.5rem;
+    counter-increment: step;
+    &::before {
+      content: counter(step);
+      position: absolute;
+      top: -0.05rem;
+      left: 0;
+      display: grid;
+      place-items: center;
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 50%;
+      background: var(--ac-accent-wash);
+      color: var(--ac-accent);
+      font-size: 0.8125rem;
+      font-weight: 600;
+    }
+  }
+  h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1rem;
+  }
+  p {
+    margin: 0 0 0.6rem;
+    color: var(--ac-muted);
+  }
+}
+
+// ---- a product family: Windows blue, Office orange; always with its word
+.ac-fam {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  &::before {
+    content: "";
+    flex: none;
+    width: 0.55rem;
+    height: 0.55rem;
+    border-radius: 2px;
+    background: var(--ac-win);
+  }
+  &.office::before {
+    background: var(--ac-off);
+  }
+}
+.ac-prods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+// ---- the chart: requests a day, Windows and Office stacked
+.ac-chart {
+  position: relative;
+  min-width: 0;
+  svg {
+    display: block;
+    width: 100%;
+    overflow: visible;
+  }
+  .ac-grid line {
+    stroke: var(--ac-border);
+    stroke-width: 1;
+  }
+  .ac-axis text {
+    fill: var(--ac-muted);
+    font-size: 11px;
+    font-family: $font-family-sans-serif;
+  }
+  .ac-bar-win {
+    fill: var(--ac-win);
+  }
+  .ac-bar-off {
+    fill: var(--ac-off);
+  }
+  .ac-hit {
+    fill: transparent;
+    cursor: default;
+  }
+  .ac-hit:hover + .ac-hl,
+  .ac-hl.on {
+    opacity: 1;
+  }
+  .ac-hl {
+    fill: var(--ac-fg);
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.ac-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8125rem;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+  }
+  b {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  i {
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 2px;
+    background: var(--ac-win);
+    &.office {
+      background: var(--ac-off);
+    }
+  }
+}
+.ac-tip {
+  position: absolute;
+  z-index: 5;
+  min-width: 150px;
+  padding: 0.5rem 0.65rem;
+  border: 1px solid var(--ac-border);
+  border-radius: 0.5rem;
+  background: var(--ac-surface);
+  box-shadow: var(--ac-float);
+  font-size: 0.8125rem;
+  pointer-events: none;
+  b {
+    display: block;
+    margin-bottom: 0.15rem;
+  }
+  span {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+}
+
+// ---- a ranked list as bars: products in use
+.ac-rank {
+  display: grid;
+  gap: 0.7rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 15rem) minmax(0, 1fr) 2.75rem;
+    align-items: center;
+    gap: 0.9rem;
+  }
+  .ac-rank-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ac-rank-track {
+    height: 0.6rem;
+    border-radius: 4px;
+    background: var(--ac-subtle);
+    overflow: hidden;
+  }
+  .ac-rank-fill {
+    display: block;
+    height: 100%;
+    border-radius: 4px;
+    background: var(--ac-win);
+    &.office {
+      background: var(--ac-off);
+    }
+  }
+  .ac-rank-n {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+}
+@include media-breakpoint-down(md) {
+  .ac-rank li {
+    grid-template-columns: minmax(0, 1fr) 2.5rem;
+    gap: 0.3rem 0.75rem;
+    .ac-rank-track {
+      grid-column: 1 / -1;
+      grid-row: 2;
+    }
+  }
+}
+
+// ---- what needs a look: one line each, its tone in an icon and its words
+.ac-attn {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--ac-border);
+    &:first-child {
+      border-top: 0;
+      padding-top: 0.2rem;
+    }
+  }
+  .ac-attn-ic {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.5rem;
+    background: var(--ac-warn-bg);
+    color: var(--ac-warn);
+    .bi {
+      font-size: 1rem;
+    }
+    &.danger {
+      background: var(--ac-danger-bg);
+      color: var(--ac-danger);
+    }
+    &.muted {
+      background: var(--ac-subtle);
+      color: var(--ac-muted);
+    }
+    &.ok {
+      background: var(--ac-ok-bg);
+      color: var(--ac-ok);
+    }
+  }
+  p {
+    margin: 0;
+    color: var(--ac-muted);
+    font-size: 0.875rem;
+  }
+  b {
+    display: block;
+    color: var(--ac-fg);
+    font-weight: 600;
+  }
+}
+
+// ---- facts about one thing: a term over its value, in a grid
+.ac-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 1rem 1.5rem;
+  margin: 0;
+  dt {
+    margin-bottom: 0.2rem;
+    color: var(--ac-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+.ac-facts.one {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.85rem;
+}
+// The same, as rows: a term at the left and its value at the right, in a panel.
+.ac-rows {
+  margin: 0;
+  > div {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--ac-border);
+    &:first-child {
+      border-top: 0;
+    }
+  }
+  dt {
+    color: var(--ac-muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+  }
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// ---- a request's history on a machine's page
+.ac-history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    padding: 0.6rem 0;
+    border-top: 1px solid var(--ac-border);
+    &:first-child {
+      border-top: 0;
+    }
+  }
+  time {
+    color: var(--ac-muted);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@include media-breakpoint-down(md) {
+  .ac-history li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    time {
+      grid-column: 1 / -1;
+    }
+  }
+}
+
+// ---- a filter row above a list: search, then pills, then the rest at the right
+.ac-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  .ac-search {
+    flex: 1 1 260px;
+    max-width: 360px;
+  }
+  .ac-filters-end {
+    display: flex;
+    gap: 0.5rem;
+    margin-left: auto;
+  }
+}
+.ac-search {
+  position: relative;
+  .bi {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    font-size: 0.95rem;
+    color: var(--ac-muted);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .form-control {
+    padding-left: 2.25rem;
+  }
+}
+.ac-seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--ac-border);
+  border-radius: 0.5rem;
+  background: var(--ac-surface);
+  button,
+  a {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 34px;
+    padding: 0.3rem 0.7rem;
+    border: 0;
+    border-radius: 0.375rem;
+    background: none;
+    color: var(--ac-muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    &:hover {
+      color: var(--ac-fg);
+    }
+    &[aria-pressed="true"],
+    &[aria-current="page"] {
+      background: var(--ac-accent-wash);
+      color: var(--ac-accent);
+      font-weight: 600;
+    }
+  }
+  .n {
+    color: inherit;
+    opacity: 0.8;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+// ---- a table of records: the first column names the row and links to it
+.ac-table {
+  margin: 0;
+  th {
+    color: var(--ac-muted);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  td {
+    vertical-align: middle;
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .ac-row-name {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .ac-row-sub {
+    display: block;
+    color: var(--ac-muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+  tr.is-chosen td {
+    background: var(--ac-accent-wash);
+  }
+  .form-check-input {
+    margin: 0;
+  }
+}
+.ac-table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1.25rem;
+  border-top: 1px solid var(--ac-border);
+  color: var(--ac-muted);
+  font-size: 0.8125rem;
+  .pagination {
+    margin: 0;
+  }
+}
+// On a phone a table becomes a list: each row a block, each cell labelled by its column.
+@include media-breakpoint-down(md) {
+  .ac-stack {
+    thead {
+      display: none;
+    }
+    tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.2rem 0.75rem;
+      padding: 0.8rem 1rem;
+      border-bottom: 1px solid var(--ac-border);
+    }
+    tbody tr:last-child {
+      border-bottom: 0;
+    }
+    td {
+      display: block;
+      padding: 0;
+      border: 0;
+      &.ac-cell-wide {
+        grid-column: 1 / -1;
+      }
+      &.ac-cell-end {
+        grid-column: 2;
+        grid-row: 1;
+        text-align: right;
+      }
+      &.ac-cell-hide {
+        display: none;
+      }
+      &[data-l]::before {
+        content: attr(data-l) " ";
+        color: var(--ac-muted);
+        font-size: 0.8125rem;
+      }
+    }
+  }
+}
+
+// ---- a window's or a panel's own parts
+.ac-result {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.7rem 0.85rem;
+    border: 1px solid var(--ac-border);
+    border-radius: 0.5rem;
+  }
+  .ac-result-ic {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 50%;
+    background: var(--ac-ok-bg);
+    color: var(--ac-ok);
+    .bi {
+      font-size: 0.95rem;
+    }
+    // An answer that failed its check: the same disc, in the danger tone, with a cross.
+    &.fail {
+      background: var(--ac-danger-bg);
+      color: var(--ac-danger);
+    }
+  }
+  small {
+    display: block;
+    color: var(--ac-muted);
+  }
+}
+
+// ---- the first time: nothing yet, and what to do about it
+.ac-empty {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  padding: 2.5rem 1.25rem;
+  text-align: center;
+  .ac-empty-ic {
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    height: 3rem;
+    margin-bottom: 0.4rem;
+    border-radius: 0.75rem;
+    background: var(--ac-accent-wash);
+    color: var(--ac-accent);
+    .bi {
+      font-size: 1.4rem;
+    }
+  }
+  h2,
+  .ac-empty-title {
+    margin: 0;
+    font-size: 1.1875rem;
+  }
+  p {
+    max-width: 46ch;
+    margin: 0;
+    color: var(--ac-muted);
+  }
+}
+
+// ---- a settings section: its words at the left, its fields at the right
+.ac-set {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+  gap: 1rem 2.5rem;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--ac-border);
+  &:first-of-type {
+    border-top: 0;
+    padding-top: 0.25rem;
+  }
+  h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.0625rem;
+  }
+  > div:first-child p {
+    margin: 0;
+    color: var(--ac-muted);
+    font-size: 0.875rem;
+  }
+}
+@include media-breakpoint-down(lg) {
+  .ac-set {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.9rem;
+  }
+}
+// The environment Activate was started with: a name, its value, and what it is for. A value can be a long path, which
+// breaks where it must rather than squeezing what it is for into a narrow column, and each row lines up on its first
+// line however many lines a value takes.
+.ac-env-table {
+  th,
+  td {
+    vertical-align: baseline;
+  }
+  td:nth-child(2) code {
+    overflow-wrap: anywhere;
+  }
+  td:last-child {
+    width: 45%;
+  }
+}
+.ac-choice {
+  display: grid;
+  gap: 0.5rem;
+  .form-check {
+    margin: 0;
+    padding: 0.7rem 0.85rem 0.7rem 2.4rem;
+    border: 1px solid var(--ac-border);
+    border-radius: 0.5rem;
+    background: var(--ac-surface);
+    &.on {
+      border-color: var(--ac-accent);
+      background: var(--ac-accent-wash);
+    }
+  }
+  .form-check-input {
+    margin-left: -1.6rem;
+  }
+  .form-check-label {
+    font-weight: 600;
+  }
+  .form-text {
+    margin-top: 0.15rem;
+  }
+}
+.ac-env {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--ac-muted);
+  font-size: 0.8125rem;
+  .bi {
+    font-size: 0.85rem;
+  }
+}
+.ac-savebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin: 1.5rem -1px 0;
+  padding: 0.85rem 1.25rem;
+  border: 1px solid var(--ac-border);
+  border-radius: 0.75rem;
+  background: var(--ac-surface);
+  p {
+    margin: 0 auto 0 0;
+    color: var(--ac-muted);
+    font-size: 0.875rem;
+  }
+}
+
+// ---- a drop zone for a file
+.ac-drop {
+  display: grid;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1.5rem 1rem;
+  border: 1.5px dashed var(--ac-border);
+  border-radius: 0.75rem;
+  color: var(--ac-muted);
+  text-align: center;
+  .bi {
+    font-size: 1.5rem;
+    color: var(--ac-accent);
+  }
+  b {
+    color: var(--ac-fg);
+  }
+}
+
+// ---- small helpers Bootstrap lacks
+.min-w-0 {
+  min-width: 0;
+}
+.flex-none {
+  flex: none;
+}
+
+// ---- a machine's products, one under another
+.ac-product {
+  padding: 1rem 0;
+  border-top: 1px solid var(--ac-border);
+  &:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  &:last-child {
+    padding-bottom: 0;
+  }
+}
+
+// ---- a table on a card runs to the card's edges, with the card's own margin at each end
+.card > .ac-table-wrap,
+.card .ac-table {
+  > :not(caption) > * > :first-child {
+    padding-left: 1.25rem;
+  }
+  > :not(caption) > * > :last-child {
+    padding-right: 1.25rem;
+  }
+}
+// The rows of one group, under a heading row of their own.
+.ac-table tr.ac-group-row th {
+  padding-top: 1.1rem;
+  padding-bottom: 0.45rem;
+  background: var(--ac-subtle);
+  color: var(--ac-fg);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.ac-row-go {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 0.3rem;
+  color: var(--ac-muted);
+  &:hover {
+    background: var(--ac-subtle);
+    color: var(--ac-accent);
+  }
+}
+@include media-breakpoint-down(md) {
+  .ac-stack {
+    tr.ac-group-row {
+      display: block;
+      padding: 0;
+      th {
+        display: block;
+        padding: 0.9rem 1rem 0.4rem;
+      }
+    }
+    td.ac-cell-late {
+      order: 5;
+      grid-column: 1 / -1;
+      font-size: 0.8125rem;
+    }
+  }
+}
+
+// ---- tabs inside a page: a row of links, the current one underlined in the accent
+.ac-tabs {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--ac-border);
+  scrollbar-width: none;
+  .nav-link {
+    margin-bottom: -1px;
+    padding-bottom: 0.65rem;
+    color: var(--ac-muted);
+    white-space: nowrap;
+    &:hover {
+      color: var(--ac-fg);
+    }
+    &[aria-current="page"] {
+      border-bottom-color: var(--ac-accent);
+      color: var(--ac-fg);
+      font-weight: 600;
+    }
+  }
+}
+
+// ---- a key shown on its own, large enough to read aloud
+.ac-big-key .ac-key {
+  display: flex;
+  padding: 0.45rem 0.45rem 0.45rem 0.85rem;
+  code {
+    flex: 1;
+    font-size: 1.0625rem;
+    letter-spacing: 0.02em;
+  }
+}
+// What a command prints, as a terminal shows it.
+.ac-out {
+  margin: 0;
+  padding: 0.75rem 0.9rem;
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  background: var(--ac-fg);
+  color: var(--ac-bg);
+  font-family: $font-family-monospace;
+  font-size: 0.8125rem;
+  line-height: 1.65;
+  white-space: pre;
+}
+// The short list of what is worth knowing beside a way to connect.
+.ac-know > li:not(:last-child) {
+  margin-bottom: 0.5rem;
+}
+.ac-pick {
+  max-width: 26rem;
+}
+.ac-ids > div {
+  grid-template-columns: 11rem minmax(0, 1fr);
+  align-items: center;
+}
+@include media-breakpoint-down(sm) {
+  .ac-ids > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+}
+.ac-import {
+  border-color: var(--ac-accent);
+}
+// A field changed and not saved yet.
+.form-control.is-changed {
+  border-color: var(--ac-warn);
+}
+// What the page last knew, while it can't reach the server.
+.ac-stale {
+  opacity: 0.55;
+}
+
+// ---- a grid of one column never grows past its box: a long command scrolls inside its own
+.ac-empty,
+.ac-steps,
+.ac-result {
+  grid-template-columns: minmax(0, 1fr);
+}
+// In a table, a product's name may break over two lines, its square beside the first.
+.ac-table .ac-fam {
+  align-items: flex-start;
+  white-space: normal;
+  &::before {
+    margin-top: 0.42em;
+  }
+}
+// A column a narrow screen can do without.
+@include media-breakpoint-down(lg) {
+  .ac-table .ac-cell-lg {
+    display: none;
+  }
+}
+
+// A link that ends a sentence of advice stays in one piece.
+.ac-attn p a {
+  white-space: nowrap;
+}
+
+// The words of an alert that has a button: they take the room, and the button drops below them when there is none.
+.ac-alert-text {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+// The host's identity: a narrower term column, so an ePID fits on one line beside it on a laptop.
+.ac-rows.ac-ids > div {
+  grid-template-columns: 9rem minmax(0, 1fr);
+}
+.ac-table tbody tr:last-child th {
+  border-bottom: 0;
+}
+
+// A product name in a list of products may break over two lines; a machine name never does.
+.ac-table .ac-row-name.wrap {
+  white-space: normal;
+}
+
+@include media-breakpoint-down(md) {
+  .card .ac-stack.ac-table > :not(caption) > * > * {
+    padding-right: 0;
+    padding-left: 0;
+  }
+}
+
+// ---- what more an empty page offers under its actions, such as the one command on the first start
+.ac-empty-more {
+  max-width: 560px;
+}

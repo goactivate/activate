@@ -1,0 +1,284 @@
+// SPDX-License-Identifier: Apache-2.0
+// Bootstrap's Sass variables, set before Bootstrap is imported: the colour, shape and type swap point of the interface.
+// The palette is written here once by role, and Bootstrap's variables are set from it, so every part of Bootstrap that
+// is drawn follows it.
+// _brand.scss publishes the same palette to the page as --ac-<role> custom properties.
+//
+// The palette's rules: ultraviolet is the accent (a link, a button, the place you are), and never a status; ok, warn and
+// danger are only ever statuses, and always come with a word; Windows is blue and Office orange, in charts only.
+
+$enable-dark-mode: true;
+$color-mode-type: data;
+$enable-shadows: false;
+$enable-negative-margins: true;
+// Type is fixed in size, as the drawings have it: Bootstrap's responsive type would grow the headings with the window.
+$enable-rfs: false;
+
+// ---- the palette
+// bg is the page and surface what is raised on it; border is a hairline; fg the text and muted the secondary text;
+// accent a link, a button and the place you are, with on-accent written on it; ok, warn and danger the statuses. Every
+// text colour reaches 4.5:1 on both bg and surface, in both schemes.
+$palettes: (
+  light: (
+    bg: #f6f6f9,
+    surface: #ffffff,
+    border: #e4e2ec,
+    fg: #16141f,
+    muted: #5d5a6e,
+    accent: #6236e0,
+    on-accent: #ffffff,
+    ok: #157a3e,
+    warn: #8f5600,
+    danger: #c22a30,
+  ),
+  dark: (
+    bg: #0f0e15,
+    surface: #17161f,
+    border: #2b2938,
+    fg: #eeedf5,
+    muted: #a5a2b8,
+    accent: #a48bfa,
+    on-accent: #0f0e15,
+    ok: #4fd08a,
+    warn: #f2b54d,
+    danger: #ff7a7a,
+  ),
+);
+
+@function palette($scheme, $role) {
+  @return map-get(map-get($palettes, $scheme), $role);
+}
+
+// A colour of a scheme laid over that scheme's surface: the quiet ground of a pill, a note or a chosen row.
+@function over-surface($scheme, $role, $amount) {
+  @return mix(palette($scheme, $role), palette($scheme, surface), $amount);
+}
+
+// ---- the quiet grounds
+// subtle is the ground of what is set apart (a code block, a key, a hovered row); the -bg tints are the pale ground of a
+// status in that tone, with the tone's own colour as its words.
+$tints: (
+  light: (
+    subtle: #f1f0f5,
+    hover: #f7f6fa,
+    ok-bg: over-surface(light, ok, 9%),
+    warn-bg: over-surface(light, warn, 10%),
+    danger-bg: over-surface(light, danger, 8%),
+    accent-bg: over-surface(light, accent, 8%),
+  ),
+  dark: (
+    subtle: #201e2b,
+    hover: #1c1a26,
+    ok-bg: over-surface(dark, ok, 14%),
+    warn-bg: over-surface(dark, warn, 14%),
+    danger-bg: over-surface(dark, danger, 14%),
+    accent-bg: over-surface(dark, accent, 16%),
+  ),
+);
+
+// ---- colour, in the light scheme
+$primary: palette(light, accent);
+$secondary: palette(light, muted);
+$success: palette(light, ok);
+$warning: palette(light, warn);
+$danger: palette(light, danger);
+$info: palette(light, accent);
+$light: palette(light, bg);
+$dark: palette(light, fg);
+
+$color-contrast-light: palette(light, on-accent);
+$color-contrast-dark: palette(light, fg);
+$min-contrast-ratio: 4.5;
+$component-active-color: palette(light, on-accent);
+$component-active-bg: palette(light, accent);
+
+$body-bg: palette(light, bg);
+$body-color: palette(light, fg);
+$body-emphasis-color: palette(light, fg);
+$body-secondary-color: palette(light, muted);
+$body-secondary-bg: palette(light, border);
+$body-tertiary-color: palette(light, muted);
+$body-tertiary-bg: palette(light, bg);
+$border-color: palette(light, border);
+$link-color: palette(light, accent);
+$link-hover-color: palette(light, fg);
+$link-decoration: none;
+$link-hover-decoration: underline;
+$link-underline-offset: 0.2em;
+$headings-color: inherit;
+$code-color: palette(light, fg);
+$form-select-indicator-color: palette(light, fg);
+
+// What is raised on the page is the palette's surface in either mode (_brand.scss gives the property its value).
+$card-bg: var(--ac-surface);
+$card-border-color: var(--bs-border-color);
+$card-cap-bg: transparent;
+$card-border-radius: 0.75rem;
+$card-inner-border-radius: calc(0.75rem - 1px);
+$card-spacer-y: 1.125rem;
+$card-spacer-x: 1.25rem;
+$card-cap-padding-y: 0.875rem;
+$card-cap-padding-x: 1.25rem;
+$modal-content-bg: var(--ac-surface);
+$modal-content-border-color: var(--bs-border-color);
+$modal-backdrop-bg: palette(light, fg);
+$modal-backdrop-opacity: 0.5;
+$modal-header-border-width: 0;
+$modal-footer-border-width: 0;
+$modal-inner-padding: 1.25rem;
+$modal-header-padding: 1.25rem 1.25rem 0.25rem;
+$modal-content-border-radius: 0.875rem;
+$offcanvas-bg-color: var(--ac-surface);
+$offcanvas-horizontal-width: 440px;
+$offcanvas-padding-x: 1.25rem;
+$offcanvas-padding-y: 1.125rem;
+$toast-background-color: var(--ac-surface);
+$toast-header-background-color: var(--ac-surface);
+$toast-border-color: var(--bs-border-color);
+$toast-max-width: 380px;
+$dropdown-bg: var(--ac-surface);
+$dropdown-border-color: var(--bs-border-color);
+$dropdown-border-radius: 0.625rem;
+$dropdown-link-hover-bg: var(--ac-subtle);
+$dropdown-link-active-bg: var(--ac-subtle);
+$dropdown-link-active-color: var(--ac-fg);
+$dropdown-padding-y: 0.375rem;
+$dropdown-item-padding-y: 0.45rem;
+$dropdown-font-size: 0.875rem;
+$input-bg: var(--ac-surface);
+$input-disabled-bg: var(--ac-subtle);
+$form-select-bg: var(--ac-surface);
+$list-group-bg: var(--ac-surface);
+$pagination-bg: var(--ac-surface);
+$pagination-disabled-bg: var(--ac-surface);
+$progress-bg: var(--ac-subtle);
+$progress-height: 0.5rem;
+
+// A table has no ground of its own, so that the card it is on shows.
+$table-bg: transparent;
+$table-th-font-weight: 600;
+$table-cell-padding-y: 0.65rem;
+$table-cell-padding-x: 0.75rem;
+$table-cell-padding-y-sm: 0.45rem;
+$table-cell-padding-x-sm: 0.5rem;
+$table-hover-bg-factor: 0.035;
+$table-striped-bg-factor: 0.025;
+
+// The ring round what has the keyboard is the accent, so it is seen on either ground.
+$focus-ring-width: 0.2rem;
+$focus-ring-opacity: 0.35;
+$focus-ring-color: rgba(palette(light, accent), 0.35);
+$input-btn-focus-color-opacity: 0.35;
+$input-focus-border-color: palette(light, accent);
+
+// ---- colour, in the dark scheme
+$body-bg-dark: palette(dark, bg);
+$body-color-dark: palette(dark, fg);
+$body-emphasis-color-dark: palette(dark, fg);
+$body-secondary-color-dark: palette(dark, muted);
+$body-secondary-bg-dark: palette(dark, border);
+$body-tertiary-color-dark: palette(dark, muted);
+$body-tertiary-bg-dark: palette(dark, bg);
+$border-color-dark: palette(dark, border);
+$link-color-dark: palette(dark, accent);
+$link-hover-color-dark: palette(dark, fg);
+$code-color-dark: palette(dark, fg);
+$form-select-indicator-color-dark: palette(dark, fg);
+
+$primary-text-emphasis: palette(light, accent);
+$secondary-text-emphasis: palette(light, muted);
+$success-text-emphasis: palette(light, ok);
+$info-text-emphasis: palette(light, accent);
+$warning-text-emphasis: palette(light, warn);
+$danger-text-emphasis: palette(light, danger);
+$primary-bg-subtle: over-surface(light, accent, 8%);
+$secondary-bg-subtle: over-surface(light, muted, 8%);
+$success-bg-subtle: over-surface(light, ok, 9%);
+$info-bg-subtle: over-surface(light, accent, 8%);
+$warning-bg-subtle: over-surface(light, warn, 10%);
+$danger-bg-subtle: over-surface(light, danger, 8%);
+$primary-border-subtle: over-surface(light, accent, 35%);
+$secondary-border-subtle: over-surface(light, muted, 30%);
+$success-border-subtle: over-surface(light, ok, 35%);
+$info-border-subtle: over-surface(light, accent, 35%);
+$warning-border-subtle: over-surface(light, warn, 35%);
+$danger-border-subtle: over-surface(light, danger, 35%);
+
+$primary-text-emphasis-dark: palette(dark, accent);
+$secondary-text-emphasis-dark: palette(dark, muted);
+$success-text-emphasis-dark: palette(dark, ok);
+$info-text-emphasis-dark: palette(dark, accent);
+$warning-text-emphasis-dark: palette(dark, warn);
+$danger-text-emphasis-dark: palette(dark, danger);
+$primary-bg-subtle-dark: over-surface(dark, accent, 16%);
+$secondary-bg-subtle-dark: over-surface(dark, muted, 14%);
+$success-bg-subtle-dark: over-surface(dark, ok, 14%);
+$info-bg-subtle-dark: over-surface(dark, accent, 16%);
+$warning-bg-subtle-dark: over-surface(dark, warn, 14%);
+$danger-bg-subtle-dark: over-surface(dark, danger, 14%);
+$primary-border-subtle-dark: over-surface(dark, accent, 40%);
+$secondary-border-subtle-dark: over-surface(dark, muted, 35%);
+$success-border-subtle-dark: over-surface(dark, ok, 40%);
+$info-border-subtle-dark: over-surface(dark, accent, 40%);
+$warning-border-subtle-dark: over-surface(dark, warn, 40%);
+$danger-border-subtle-dark: over-surface(dark, danger, 40%);
+$form-valid-color-dark: palette(dark, ok);
+$form-valid-border-color-dark: palette(dark, ok);
+$form-invalid-color-dark: palette(dark, danger);
+$form-invalid-border-color-dark: palette(dark, danger);
+
+// ---- type
+// IBM Plex Sans for the interface, and IBM Plex Mono for what a person copies or compares character by character: a
+// product key, a machine id, an ePID, an address, a command.
+$font-family-sans-serif:
+  "IBM Plex Sans",
+  system-ui,
+  -apple-system,
+  "Segoe UI",
+  Roboto,
+  "Helvetica Neue",
+  Arial,
+  sans-serif;
+$font-family-monospace: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+$font-size-base: 0.9375rem;
+$font-size-sm: 0.8125rem;
+$font-size-lg: 1.0625rem;
+$small-font-size: 0.8125rem;
+$headings-font-weight: 600;
+$headings-margin-bottom: 0.5rem;
+$h1-font-size: 1.625rem;
+$h2-font-size: 1.1875rem;
+$h3-font-size: 1.0625rem;
+$h4-font-size: 0.9375rem;
+$h5-font-size: 0.875rem;
+$h6-font-size: 0.8125rem;
+$lead-font-size: 1.0625rem;
+$btn-font-weight: 500;
+$nav-link-font-weight: 500;
+$badge-font-weight: 600;
+$badge-border-radius: 999px;
+$form-label-font-weight: 600;
+$form-label-font-size: 0.875rem;
+$form-text-font-size: 0.8125rem;
+$code-font-size: 0.875em;
+
+// ---- shape
+// Square-shouldered, as the mark's tile is: cards at 12px, controls at 6px.
+$border-radius: 0.375rem;
+$border-radius-sm: 0.3rem;
+$border-radius-lg: 0.625rem;
+$border-radius-xl: 0.875rem;
+$btn-padding-y: 0.5rem;
+$btn-padding-x: 0.95rem;
+$btn-padding-y-sm: 0.3rem;
+$btn-padding-x-sm: 0.65rem;
+$btn-font-size-sm: 0.8125rem;
+$input-padding-y: 0.5rem;
+$input-padding-x: 0.75rem;
+$nav-link-padding-y: 0.5rem;
+$nav-link-padding-x: 0.85rem;
+$nav-tabs-link-active-bg: transparent;
+$nav-tabs-link-active-border-color: transparent transparent palette(light, accent);
+$nav-underline-gap: 1.25rem;
+$nav-underline-border-width: 0.125rem;
+$nav-underline-link-active-color: palette(light, fg);

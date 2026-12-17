@@ -1,0 +1,40 @@
+# Editors and OS.
+.idea/
+.vscode/
+.DS_Store
+
+# Build output. build/spa is made by `make ui`; its .gitkeep keeps the
+# directory, which //go:embed needs, in a clean checkout.
+/build/bin/
+/build/spa/*
+!/build/spa/.gitkeep
+/dist/
+/stage/
+/vendor/
+node_modules/
+
+# What the web interface's end-to-end tests leave behind: the last run's
+# results, and the report of a failed run.
+/frontend/test-results/
+/frontend/playwright-report/
+/frontend/blob-report/
+
+# The binary, anchored so it cannot match a directory or file of the same name
+# anywhere else in the tree.
+/activate
+
+# Local configuration and data. .env.example is the tracked reference.
+.env
+*.db
+*.db-shm
+*.db-wal
+# A database set aside before recreating it is still a database, and still has
+# real data in it.
+*.db.*
+*.db-shm.*
+/data/
+
+coverage.out
+cover*.out
+*.tar.gz
+*.zip
