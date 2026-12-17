@@ -80,7 +80,15 @@ directory. [`.env.example`](.env.example) lists every variable with its default.
 | `LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `LOG_FORMAT` | `text` | `text` or `json` |
 | `DB_NAME` | `activate.db` | Path to the SQLite database file |
+| `DB_SLOW_QUERY_THRESHOLD` | `200ms` | A query slower than this is logged at warn, with its SQL; `0` turns it off |
 | `METRICS_TOKEN` | *(empty)* | Bearer token required on `/metrics` |
+| `TRUSTED_PROXIES` | *(empty)* | Comma-separated CIDRs of the proxies in front of port 8080, whose `X-Forwarded-For` gives a client's own address. Empty trusts none |
+| `HSTS_ENABLED` | `false` | Sends `Strict-Transport-Security`, which browsers remember: turn it on only once TLS in front of Activate is staying |
+| `SERVER_READ_HEADER_TIMEOUT` | `10s` | How long a connection to port 8080 may take to send a request's headers |
+| `SERVER_READ_TIMEOUT` | `30s` | How long a request to port 8080 may take to arrive |
+| `SERVER_WRITE_TIMEOUT` | `60s` | How long an answer may take to send. Live updates have no limit, and backups and exports have ten minutes |
+| `SERVER_IDLE_TIMEOUT` | `120s` | How long an idle connection is kept open |
+| `SERVER_SHUTDOWN_TIMEOUT` | `20s` | How long Activate, told to stop, waits for what it is serving before it cuts it off |
 
 ## Endpoints
 
