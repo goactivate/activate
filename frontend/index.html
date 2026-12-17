@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- A server inside a network, which no search engine has any business with. -->
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--
+      The colour of the browser's own bar is the page's bar, which is different in each colour mode: both are written
+      here for the script below to choose from, because a pair of media-query tags cannot follow a choice made on the
+      page.
+    -->
+    <meta name="theme-color" content="#ffffff" data-light="#ffffff" data-dark="#17161f" />
+    <title>Activate</title>
+
+    <!--
+      Colour mode, applied before the first stylesheet.
+
+      This has to be inline and synchronous. Anything deferred (a module, an onload handler, the application itself)
+      runs after the browser has painted, so somebody who chose dark would see a white flash on every page load. The
+      server's Content-Security-Policy allows it by its hash, which the server works out from this page as it is built
+      (api/ui/csp.go), and allows no other inline script: edit it freely, and it is still the one that runs.
+
+      Keep this in step with src/stores/theme.ts, which owns the same logic while the application runs, and with the
+      storage key in src/content/app.ts.
+    -->
+    <script>
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem("activate-theme");
+        } catch (e) {
+          /* Private browsing throws on localStorage. Following the system is the fallback. */
+        }
+        var dark =
+          stored === "dark" || (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
+        var meta = document.querySelector('meta[name="theme-color"]');
+        var bar = meta && meta.getAttribute(dark ? "data-dark" : "data-light");
+        if (bar) meta.setAttribute("content", bar);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

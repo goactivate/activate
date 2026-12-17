@@ -1,0 +1,3 @@
+# Activate is a server inside a network, and none of it is for a search engine.
+User-agent: *
+Disallow: /
